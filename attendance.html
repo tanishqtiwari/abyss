@@ -1,0 +1,1886 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Attendance Status</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --header-bg: #08433E;
+      --page-bg: #F2F4F7;
+      --card-bg: #FFFFFF;
+      --title-blue: #589AD6;
+      --show-btn-bg: #1B8A5A;
+      --section-navy: #1D2B4F;
+      --underline-gold: #F4C430;
+      --tbl-header-bg: #42718E;
+      --subject-cell-bg: #8CE98A;
+      --date-cell-bg: #F4B6C2;
+      --fab-blue: #23527C;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      font-family: 'Roboto', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      background-color: #1e242b;
+      color: #333333;
+      min-height: 100vh;
+    }
+
+    /* Portal Mobile Frame */
+    .portal-shell {
+      width: 100%;
+      max-width: 412px;
+      min-height: 100vh;
+      background-color: var(--page-bg);
+      position: relative;
+      box-shadow: 0 12px 40px rgba(0, 0, 0, 0.35);
+      display: flex;
+      flex-direction: column;
+      overflow-x: hidden;
+    }
+
+    @media (max-width: 450px) {
+      body {
+        background-color: var(--page-bg);
+      }
+      .portal-shell {
+        max-width: 100%;
+        box-shadow: none;
+      }
+    }
+
+    /* Top App Bar */
+    .app-header {
+      background-color: var(--header-bg);
+      height: 56px;
+      min-height: 56px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 16px;
+      color: #FFFFFF;
+      position: sticky;
+      top: 0;
+      z-index: 30;
+    }
+
+    .app-header-title {
+      font-size: 18px;
+      font-weight: 500;
+      letter-spacing: 0.15px;
+      color: #FFFFFF;
+      margin: 0;
+      user-select: none;
+      cursor: pointer;
+    }
+
+    /* Top White Strip above main card */
+    .top-white-strip {
+      height: 16px;
+      background-color: #FFFFFF;
+      border-radius: 6px;
+      margin: 12px 14px 10px 14px;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03);
+    }
+
+    /* Main White Card */
+    .main-card {
+      background-color: var(--card-bg);
+      border-radius: 8px;
+      margin: 0 14px 24px 14px;
+      padding: 20px 16px 28px 16px;
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.06);
+      position: relative;
+    }
+
+    /* Indented Form Container */
+    .form-area {
+      padding: 0 16px;
+    }
+
+    .card-heading {
+      display: flex;
+      align-items: flex-start;
+      gap: 9px;
+      color: var(--title-blue);
+      font-size: 20px;
+      font-weight: 400;
+      line-height: 1.25;
+      margin: 0 0 18px 0;
+    }
+
+    .field-label {
+      display: block;
+      color: #555555;
+      font-size: 13.5px;
+      font-weight: 400;
+      margin-bottom: 6px;
+    }
+
+    .input-readonly {
+      width: 100%;
+      background-color: #E9ECEF;
+      border: 1px solid #CED4DA;
+      border-radius: 4px;
+      padding: 9px 12px;
+      color: #5A6268;
+      font-size: 14px;
+      line-height: 1.4;
+      outline: none;
+    }
+
+    .select-wrapper {
+      position: relative;
+      width: 100%;
+    }
+
+    .select-class {
+      width: 100%;
+      appearance: none;
+      -webkit-appearance: none;
+      background-color: #FFFFFF;
+      border: 1px solid #CED4DA;
+      border-radius: 4px;
+      padding: 9px 32px 9px 12px;
+      color: #495057;
+      font-size: 14px;
+      line-height: 1.4;
+      outline: none;
+      cursor: pointer;
+    }
+
+    .select-chevron {
+      position: absolute;
+      right: 11px;
+      top: 50%;
+      transform: translateY(-50%);
+      pointer-events: none;
+      color: #495057;
+    }
+
+    .date-input {
+      width: 132px;
+      background-color: #FFFFFF;
+      border: 1px solid #6C757D;
+      border-radius: 2px;
+      padding: 4px 8px;
+      color: #212529;
+      font-size: 14px;
+      line-height: 1.4;
+      outline: none;
+    }
+
+    .btn-show {
+      margin-top: 18px;
+      background-color: var(--show-btn-bg);
+      color: #FFFFFF;
+      border: none;
+      border-radius: 4px;
+      padding: 8px 20px;
+      font-size: 14px;
+      font-weight: 400;
+      cursor: pointer;
+      transition: filter 0.15s ease, transform 0.1s ease;
+    }
+
+    .btn-show:active {
+      transform: scale(0.98);
+      filter: brightness(0.95);
+    }
+
+    /* Section Headings with Golden Underline */
+    .section-heading-wrap {
+      margin-top: 16px;
+      margin-bottom: 10px;
+    }
+
+    .section-heading {
+      display: inline-block;
+      color: var(--section-navy);
+      font-size: 14.5px;
+      font-weight: 700;
+      padding-bottom: 3px;
+      border-bottom: 2.5px solid var(--underline-gold);
+      margin: 0;
+      line-height: 1.3;
+    }
+
+    /* Summary Key-Value List */
+    .summary-list {
+      margin-top: 8px;
+      font-size: 14px;
+      line-height: 1.88;
+      color: #666666;
+    }
+
+    .summary-row strong {
+      color: #555555;
+      font-weight: 600;
+    }
+
+    /* Subject-Wise Table */
+    .table-scroll-container {
+      width: 100%;
+      overflow-x: auto;
+      margin-top: 10px;
+      border-top: 1px solid #42718E;
+    }
+
+    /* Subtle custom scrollbar matching mobile screenshot */
+    .table-scroll-container::-webkit-scrollbar {
+      height: 5px;
+    }
+    .table-scroll-container::-webkit-scrollbar-track {
+      background: #EFEFEF;
+      border-radius: 4px;
+    }
+    .table-scroll-container::-webkit-scrollbar-thumb {
+      background: #A8A8A8;
+      border-radius: 4px;
+    }
+
+    .attendance-table {
+      border-collapse: collapse;
+      width: max-content;
+      min-width: 100%;
+    }
+
+    .attendance-table thead th {
+      background-color: var(--tbl-header-bg);
+      color: #FFFFFF;
+      font-size: 12.5px;
+      font-weight: 400;
+      text-align: left;
+      vertical-align: top;
+      padding: 8px 7px;
+      line-height: 1.35;
+      border-right: 1px solid #FFFFFF;
+      border-bottom: 1px solid #FFFFFF;
+    }
+
+    .attendance-table thead th:last-child {
+      border-right: none;
+    }
+
+    .col-subject {
+      width: 132px;
+      min-width: 132px;
+      max-width: 132px;
+    }
+
+    .col-total {
+      width: 46px;
+      min-width: 46px;
+    }
+
+    .col-present {
+      width: 59px;
+      min-width: 59px;
+    }
+
+    .col-absent {
+      width: 55px;
+      min-width: 55px;
+    }
+
+    .col-pct {
+      width: 76px;
+      min-width: 76px;
+    }
+
+    .attendance-table tbody tr {
+      border-bottom: 1px solid #555555;
+    }
+
+    .attendance-table tbody td.cell-subject {
+      background-color: var(--subject-cell-bg);
+      color: #111111;
+      font-size: 11.5px;
+      font-weight: 400;
+      line-height: 1.38;
+      padding: 6px 7px;
+      border-left: 1px solid #222222;
+      border-right: 1px solid #222222;
+      vertical-align: top;
+      word-break: break-word;
+    }
+
+    .attendance-table tbody td.cell-num {
+      background-color: #FFFFFF;
+      color: #666666;
+      font-size: 12px;
+      text-align: center;
+      padding: 6px 5px;
+      border-right: 1px solid #CCCCCC;
+      vertical-align: top;
+    }
+
+    .attendance-table tbody td.cell-num:last-child {
+      border-right: 1px solid #CCCCCC;
+    }
+
+    /* Date-Wise Section & Table (Screenshot 3 exact styling) */
+    .date-filter-label {
+      display: block;
+      color: #64748B;
+      font-size: 13.5px;
+      font-weight: 400;
+      margin-top: 4px;
+      margin-bottom: 4px;
+    }
+
+    .date-subject-select {
+      width: 100%;
+      height: 34px;
+      appearance: none;
+      -webkit-appearance: none;
+      background-color: #FFFFFF;
+      border: 1px solid #8C8C8C;
+      border-radius: 3px;
+      padding: 0 28px 0 8px;
+      font-size: 13px;
+      color: #111827;
+      outline: none;
+      cursor: pointer;
+    }
+
+    .datewise-table-wrap {
+      width: 100%;
+      margin-top: 8px;
+      border: 1px solid #8C8C8C;
+      max-height: 410px;
+      overflow-y: auto;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      position: relative;
+    }
+
+    .datewise-table-wrap::-webkit-scrollbar {
+      width: 5px;
+      height: 5px;
+    }
+    .datewise-table-wrap::-webkit-scrollbar-track {
+      background: #EFEFEF;
+      border-radius: 4px;
+    }
+    .datewise-table-wrap::-webkit-scrollbar-thumb {
+      background: #A8A8A8;
+      border-radius: 4px;
+    }
+
+    .datewise-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12.5px;
+    }
+
+    .datewise-table thead th {
+      position: sticky;
+      top: 0;
+      z-index: 5;
+      background-color: var(--tbl-header-bg);
+      color: #FFFFFF;
+      font-size: 12px;
+      font-weight: 400;
+      text-align: left;
+      padding: 7px 6px;
+      border-right: 1px solid #FFFFFF;
+      border-bottom: 1px solid #8C8C8C;
+    }
+
+    .datewise-table thead th:last-child {
+      border-right: none;
+      text-align: center;
+    }
+
+    .datewise-table tbody tr {
+      border-bottom: 1px solid #8C8C8C;
+    }
+
+    .datewise-table tbody tr:last-child {
+      border-bottom: none;
+    }
+
+    .dw-col-date {
+      width: 46px;
+      min-width: 46px;
+      background-color: var(--date-cell-bg);
+      color: #3B1E26;
+      font-size: 12px;
+      line-height: 1.38;
+      padding: 6px 6px;
+      border-right: 1px solid #7A5C64;
+      vertical-align: top;
+    }
+
+    .dw-col-lect {
+      width: 38px;
+      min-width: 38px;
+      background-color: #FFFFFF;
+      color: #64748B;
+      font-size: 12px;
+      padding: 6px 6px;
+      border-right: 1px solid #B0B5BC;
+      vertical-align: top;
+      text-align: left;
+    }
+
+    .dw-col-subj {
+      background-color: #FFFFFF;
+      color: #64748B;
+      font-size: 12px;
+      line-height: 1.38;
+      padding: 6px 8px;
+      border-right: 1px solid #B0B5BC;
+      vertical-align: top;
+      text-transform: uppercase;
+      word-break: break-word;
+    }
+
+    .dw-col-status {
+      width: 56px;
+      min-width: 56px;
+      background-color: #FFFFFF;
+      font-size: 12.5px;
+      padding: 6px 6px;
+      vertical-align: top;
+      text-align: center;
+      user-select: none;
+      cursor: pointer;
+    }
+
+    .dw-status-A {
+      color: #1E293B;
+      font-weight: 500;
+    }
+
+    .dw-status-P {
+      color: #4D8B9E;
+      font-weight: 500;
+    }
+
+    .dw-status-L {
+      color: #D97706;
+      font-weight: 500;
+    }
+
+    .dw-status-O {
+      color: #059669;
+      font-weight: 500;
+    }
+
+    .dw-status-N {
+      color: #64748B;
+      font-weight: 500;
+    }
+
+    /* Floating Scroll-to-Top Button */
+    .fab-scroll-top {
+      position: fixed;
+      bottom: 24px;
+      width: 48px;
+      height: 48px;
+      border-radius: 50%;
+      background-color: var(--fab-blue);
+      color: #FFFFFF;
+      border: none;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.25);
+      cursor: pointer;
+      z-index: 25;
+      transition: transform 0.15s ease, background-color 0.2s ease;
+    }
+
+    .fab-scroll-top:hover {
+      transform: translateY(-2px);
+    }
+
+    /* Toast Notification */
+    .toast-banner {
+      position: fixed;
+      bottom: 84px;
+      left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      background: #1D2B4F;
+      color: #FFFFFF;
+      padding: 8px 16px;
+      border-radius: 6px;
+      font-size: 13px;
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.25s ease;
+      z-index: 60;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+    }
+    .toast-banner.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* Clean mode hides editor buttons completely for clean screenshots */
+    body.clean-screenshot-mode .editor-toggle-btn,
+    body.clean-screenshot-mode .editor-drawer {
+      display: none !important;
+    }
+  </style>
+</head>
+<body class="flex flex-col lg:flex-row justify-center items-start gap-6 lg:py-4">
+
+  <!-- Toast Message Box -->
+  <div id="toastBanner" class="toast-banner">Updated</div>
+
+  <!-- =========================================================
+       LEFT / CENTER: PIXEL-ACCURATE ATTENDANCE PORTAL REPLICA
+       ========================================================= -->
+  <div id="portalContainer" class="portal-shell">
+    <!-- Top Dark Teal App Header -->
+    <header class="app-header">
+      <div class="flex items-center gap-4">
+        <button type="button" onclick="showToast('Back navigation')" aria-label="Back" class="p-1 -ml-1 text-white hover:opacity-80 focus:outline-none">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="19" y1="12" x2="5" y2="12"></line>
+            <polyline points="12 19 5 12 12 5"></polyline>
+          </svg>
+        </button>
+        <h1 id="headerTitle" class="app-header-title" title="Double-click to toggle Clean Screenshot Mode">Attendance Status</h1>
+      </div>
+
+      <!-- Subtle Edit Dashboard Toggle Button (Can be hidden with 'E' or double-clicking title) -->
+      <button
+        id="toggleEditorBtn"
+        type="button"
+        onclick="toggleEditorDrawer()"
+        class="editor-toggle-btn flex items-center gap-1.5 bg-white/15 hover:bg-white/25 text-white text-xs font-medium px-2.5 py-1.5 rounded transition"
+        title="Open/Close Editing Dashboard (Shortcut: E)"
+      >
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path>
+          <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path>
+        </svg>
+        <span>Edit</span>
+      </button>
+    </header>
+
+    <!-- Top White Rounded Spacer Bar -->
+    <div class="top-white-strip"></div>
+
+    <!-- Main White Card -->
+    <main class="main-card">
+      <!-- Top Form Section -->
+      <div class="form-area">
+        <div class="card-heading">
+          <!-- Graduation Cap Icon -->
+          <svg width="26" height="24" viewBox="0 0 24 24" fill="currentColor" class="mt-0.5 shrink-0">
+            <path d="M12 3L1 9l4 2.18v6L12 21l7-3.82v-6l2-1.09V17h2V9L12 3zm6.82 6L12 12.72 5.18 9 12 5.28 18.82 9zM17 15.99l-5 2.73-5-2.73v-3.72L12 15l5-2.73v3.72z"/>
+          </svg>
+          <div>Attendance<br />Status</div>
+        </div>
+
+        <!-- Student Name -->
+        <div>
+          <label class="field-label" for="portalStudentName">Student Name</label>
+          <input
+            id="portalStudentName"
+            type="text"
+            readonly
+            class="input-readonly"
+            value="UDAY PRATAP SINGH"
+          />
+        </div>
+
+        <!-- Class Dropdown -->
+        <div class="mt-3">
+          <label class="field-label" for="portalClassSelect">Class</label>
+          <div class="select-wrapper">
+            <select id="portalClassSelect" class="select-class" onchange="syncClassFromPortal(this.value)">
+              <option value="B.Tech - C.S.E.- A.I.M.L.-">B.Tech - C.S.E.- A.I.M.L.-</option>
+            </select>
+            <svg class="select-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="6 9 12 15 18 9"></polyline>
+            </svg>
+          </div>
+        </div>
+
+        <!-- From Date -->
+        <div class="mt-3">
+          <label class="field-label" for="portalFromDate">From Date</label>
+          <input
+            id="portalFromDate"
+            type="text"
+            class="date-input"
+            value="26-Jul-2026"
+            oninput="syncFromPortal('fromDate', this.value)"
+          />
+        </div>
+
+        <!-- To Date -->
+        <div class="mt-2.5">
+          <label class="field-label" for="portalToDate">To Date</label>
+          <input
+            id="portalToDate"
+            type="text"
+            class="date-input"
+            value="16-Nov-2026"
+            oninput="syncFromPortal('toDate', this.value)"
+          />
+        </div>
+
+        <!-- Show Button -->
+        <button type="button" class="btn-show" onclick="handleShowClick()">Show</button>
+      </div>
+
+      <!-- Summary Section -->
+      <div class="form-area mt-4">
+        <div class="section-heading-wrap">
+          <h2 class="section-heading">Summary</h2>
+        </div>
+
+        <div class="summary-list">
+          <div class="summary-row"><strong>No. Of Classes</strong> : <span id="sumTotalClasses">270</span></div>
+          <div class="summary-row"><strong>Present (P)</strong> : <span id="sumPresent">206</span></div>
+          <div class="summary-row"><strong>Absent (A)</strong> : <span id="sumAbsent">64</span></div>
+          <div class="summary-row"><strong>Leave (L)</strong> : <span id="sumLeave">0</span></div>
+          <div class="summary-row"><strong>Not Applicable (N)</strong> : <span id="sumNA">0</span></div>
+          <div class="summary-row"><strong>On-Duty (O)</strong> : <span id="sumOnDuty">0</span></div>
+          <div class="summary-row"><strong>Penalty</strong> : <span id="sumPenalty">0</span></div>
+          <div class="summary-row"><strong>Present %</strong> : <span id="sumPercent">76.3 %</span></div>
+        </div>
+      </div>
+
+      <!-- Attendance Records Subject Wise -->
+      <div class="form-area mt-4">
+        <div class="section-heading-wrap">
+          <h2 class="section-heading">Attendance Records Subject Wise</h2>
+        </div>
+
+        <div id="subjectTableScroll" class="table-scroll-container">
+          <table class="attendance-table">
+            <thead>
+              <tr>
+                <th class="col-subject">Subject Name</th>
+                <th class="col-total">Total<br />Class<br />Held</th>
+                <th class="col-present">Present<br />Count</th>
+                <th class="col-absent">Absent<br />Count</th>
+                <th class="col-pct">Percentage</th>
+              </tr>
+            </thead>
+            <tbody id="subjectTableBody">
+              <!-- Populated dynamically via JS -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Attendance Records Date Wise -->
+      <div class="form-area mt-7">
+        <div class="section-heading-wrap mb-1">
+          <h2 class="section-heading">Attendance Records Date Wise</h2>
+        </div>
+
+        <label class="date-filter-label" for="portalDateSubjectFilter">Subject :</label>
+        <div class="select-wrapper">
+          <select
+            id="portalDateSubjectFilter"
+            class="date-subject-select"
+            onchange="setDateWiseFilter(this.value)"
+          >
+            <option value="--All--">--All--</option>
+          </select>
+          <svg class="select-chevron" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="6 9 12 15 18 9"></polyline>
+          </svg>
+        </div>
+
+        <div id="dateWiseContainer" class="datewise-table-wrap">
+          <table class="datewise-table">
+            <thead id="dateWiseTableHead">
+              <tr>
+                <th style="width: 46px;">Date</th>
+                <th style="width: 38px;">Lect.</th>
+                <th>Subject Name</th>
+                <th style="width: 56px;">Status</th>
+              </tr>
+            </thead>
+            <tbody id="dateWiseTableBody">
+              <!-- Populated dynamically via JS -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </main>
+
+    <!-- Floating Scroll-to-Top Button aligned inside the portal viewport -->
+    <button
+      id="fabScrollTop"
+      type="button"
+      onclick="scrollToTopPortal()"
+      aria-label="Scroll to top"
+      class="fab-scroll-top"
+    >
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+        <line x1="12" y1="19" x2="12" y2="5"></line>
+        <polyline points="5 12 12 5 19 12"></polyline>
+      </svg>
+    </button>
+  </div>
+
+  <!-- =========================================================
+       RIGHT / DRAWER: COMPREHENSIVE LIVE EDITING DASHBOARD
+       ========================================================= -->
+  <aside
+    id="editorDrawer"
+    class="editor-drawer fixed inset-y-0 right-0 z-50 w-full max-w-xl bg-slate-900 text-slate-100 shadow-2xl border-l border-slate-700 flex flex-col transition-transform duration-300 lg:static lg:translate-x-0 lg:rounded-xl lg:max-h-[95vh] lg:my-auto"
+  >
+    <!-- Dashboard Header -->
+    <div class="px-5 py-4 bg-slate-800 border-b border-slate-700 flex items-center justify-between shrink-0 lg:rounded-t-xl">
+      <div>
+        <h2 class="text-base font-bold text-white flex items-center gap-2">
+          <span class="inline-block w-2.5 h-2.5 rounded-full bg-emerald-400"></span>
+          Live Portal Editing Dashboard
+        </h2>
+        <p class="text-xs text-slate-400 mt-0.5">Edit any field, subject, count, or theme colour in real time</p>
+      </div>
+      <div class="flex items-center gap-2">
+        <button
+          type="button"
+          onclick="toggleCleanMode()"
+          class="text-xs bg-slate-700 hover:bg-slate-600 text-slate-200 px-2.5 py-1.5 rounded border border-slate-600 transition"
+          title="Hides the Edit button so you can take a 100% pure screenshot (Press 'E' to restore)"
+        >
+          Clean View (E)
+        </button>
+        <button
+          type="button"
+          onclick="toggleEditorDrawer(false)"
+          class="lg:hidden p-1.5 rounded bg-slate-700 hover:bg-slate-600 text-slate-200"
+          aria-label="Close Dashboard"
+        >
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- Dashboard Tabs -->
+    <div class="flex border-b border-slate-700 bg-slate-850 px-3 pt-2 gap-1 shrink-0 text-xs font-medium overflow-x-auto">
+      <button type="button" onclick="switchEditorTab('subjects')" id="tabBtn-subjects" class="tab-btn px-3 py-2 rounded-t bg-slate-900 text-emerald-400 border-t border-x border-slate-700 whitespace-nowrap">
+        Subject Wise
+      </button>
+      <button type="button" onclick="switchEditorTab('datewise')" id="tabBtn-datewise" class="tab-btn px-3 py-2 rounded-t text-slate-400 hover:text-white whitespace-nowrap">
+        Date Wise Records
+      </button>
+      <button type="button" onclick="switchEditorTab('student')" id="tabBtn-student" class="tab-btn px-3 py-2 rounded-t text-slate-400 hover:text-white whitespace-nowrap">
+        Student & Summary
+      </button>
+      <button type="button" onclick="switchEditorTab('theme')" id="tabBtn-theme" class="tab-btn px-3 py-2 rounded-t text-slate-400 hover:text-white whitespace-nowrap">
+        Colours & Export
+      </button>
+    </div>
+
+    <!-- Dashboard Scrollable Body -->
+    <div class="p-5 overflow-y-auto flex-1 space-y-5 text-sm">
+
+      <!-- TAB 1: SUBJECTS & COUNTS -->
+      <div id="tabPanel-subjects" class="space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2 bg-slate-800/80 p-3 rounded-lg border border-slate-700">
+          <label class="flex items-center gap-2.5 cursor-pointer select-none">
+            <input
+              id="autoCalcSummaryToggle"
+              type="checkbox"
+              checked
+              onchange="toggleAutoCalcSummary(this.checked)"
+              class="w-4 h-4 accent-emerald-500 rounded cursor-pointer"
+            />
+            <div>
+              <span class="font-medium text-white text-xs block">Auto-sync Summary from Subjects</span>
+              <span class="text-[11px] text-slate-400">Recalculates Total, Present, Absent & Present % automatically</span>
+            </div>
+          </label>
+          <button
+            type="button"
+            onclick="addSubjectRow()"
+            class="bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-medium px-3 py-1.5 rounded flex items-center gap-1 transition"
+          >
+            <span>+ Add Subject</span>
+          </button>
+        </div>
+
+        <!-- Subject List Cards -->
+        <div id="editorSubjectsList" class="space-y-2.5">
+          <!-- Rendered dynamically -->
+        </div>
+      </div>
+
+      <!-- TAB 2: DATE WISE RECORDS -->
+      <div id="tabPanel-datewise" class="space-y-4 hidden">
+        <div class="bg-slate-800/80 p-3 rounded-lg border border-slate-700 space-y-2.5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <span class="font-medium text-white text-xs block">Date-Wise Attendance Entries</span>
+              <span class="text-[11px] text-slate-400">Tip: You can also click any 'P' or 'A' directly in the preview table to toggle it</span>
+            </div>
+            <button
+              type="button"
+              onclick="addDateRecord()"
+              class="bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-medium px-3 py-1.5 rounded flex items-center gap-1 transition"
+            >
+              <span>+ Add Date Entry</span>
+            </button>
+          </div>
+
+          <label class="flex items-center gap-2 pt-1 border-t border-slate-700/80 cursor-pointer select-none text-xs text-slate-300">
+            <input
+              id="showDateTableHeaderToggle"
+              type="checkbox"
+              checked
+              onchange="toggleDateWiseHeader(this.checked)"
+              class="w-3.5 h-3.5 accent-emerald-500 rounded cursor-pointer"
+            />
+            <span>Show column header bar on Date Wise table</span>
+          </label>
+
+          <div class="flex flex-wrap items-center justify-between gap-2 pt-1.5 border-t border-slate-700/80 text-xs">
+            <div class="flex items-center gap-2">
+              <span class="text-slate-300">Timetable Lab Batch:</span>
+              <select
+                id="timetableBatchSelect"
+                onchange="applyTimetableSchedule(this.value)"
+                class="bg-slate-900 border border-slate-600 rounded px-2 py-1 text-white outline-none focus:border-emerald-400"
+              >
+                <option value="B2" selected>Batch B2 (Active)</option>
+                <option value="B1">Batch B1</option>
+              </select>
+            </div>
+            <button
+              type="button"
+              onclick="applyTimetableSchedule('B2')"
+              class="bg-sky-600 hover:bg-sky-500 text-white text-xs font-medium px-2.5 py-1 rounded transition"
+            >
+              Regenerate Batch B2
+            </button>
+          </div>
+        </div>
+
+        <div id="editorDateRecords" class="space-y-2.5">
+          <!-- Rendered dynamically -->
+        </div>
+      </div>
+
+      <!-- TAB 3: STUDENT & SUMMARY -->
+      <div id="tabPanel-student" class="space-y-5 hidden">
+        <!-- Student Details -->
+        <div class="bg-slate-800/70 p-4 rounded-lg border border-slate-700 space-y-3">
+          <h3 class="text-xs font-bold uppercase tracking-wider text-emerald-400">Student & Filter Info</h3>
+          <div>
+            <label class="block text-xs text-slate-300 mb-1">Student Name</label>
+            <input
+              id="editStudentName"
+              type="text"
+              value="UDAY PRATAP SINGH"
+              oninput="updateField('studentName', this.value)"
+              class="w-full bg-slate-900 border border-slate-600 rounded px-3 py-1.5 text-white text-sm focus:border-emerald-400 outline-none"
+            />
+          </div>
+          <div>
+            <label class="block text-xs text-slate-300 mb-1">Class / Branch Text</label>
+            <input
+              id="editClassName"
+              type="text"
+              value="B.Tech - C.S.E.- A.I.M.L.-"
+              oninput="updateField('className', this.value)"
+              class="w-full bg-slate-900 border border-slate-600 rounded px-3 py-1.5 text-white text-sm focus:border-emerald-400 outline-none"
+            />
+          </div>
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs text-slate-300 mb-1">From Date</label>
+              <input
+                id="editFromDate"
+                type="text"
+                value="26-Jul-2026"
+                oninput="updateField('fromDate', this.value)"
+                class="w-full bg-slate-900 border border-slate-600 rounded px-3 py-1.5 text-white text-sm focus:border-emerald-400 outline-none"
+              />
+            </div>
+            <div>
+              <label class="block text-xs text-slate-300 mb-1">To Date</label>
+              <input
+                id="editToDate"
+                type="text"
+                value="16-Nov-2026"
+                oninput="updateField('toDate', this.value)"
+                class="w-full bg-slate-900 border border-slate-600 rounded px-3 py-1.5 text-white text-sm focus:border-emerald-400 outline-none"
+              />
+            </div>
+          </div>
+        </div>
+
+        <!-- Summary Overrides -->
+        <div class="bg-slate-800/70 p-4 rounded-lg border border-slate-700 space-y-3">
+          <div class="flex items-center justify-between">
+            <h3 class="text-xs font-bold uppercase tracking-wider text-emerald-400">Summary Statistics</h3>
+            <span id="summarySyncBadge" class="text-[11px] px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300">Auto-Synced</span>
+          </div>
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs text-slate-300 mb-1">No. Of Classes</label>
+              <input
+                id="editTotalClasses"
+                type="number"
+                value="270"
+                oninput="updateSummaryManual('totalClasses', this.value)"
+                class="w-full bg-slate-900 border border-slate-600 rounded px-3 py-1.5 text-white text-sm focus:border-emerald-400 outline-none"
+              />
+            </div>
+            <div>
+              <label class="block text-xs text-slate-300 mb-1">Present (P)</label>
+              <input
+                id="editPresent"
+                type="number"
+                value="206"
+                oninput="updateSummaryManual('present', this.value)"
+                class="w-full bg-slate-900 border border-slate-600 rounded px-3 py-1.5 text-white text-sm focus:border-emerald-400 outline-none"
+              />
+            </div>
+            <div>
+              <label class="block text-xs text-slate-300 mb-1">Absent (A)</label>
+              <input
+                id="editAbsent"
+                type="number"
+                value="64"
+                oninput="updateSummaryManual('absent', this.value)"
+                class="w-full bg-slate-900 border border-slate-600 rounded px-3 py-1.5 text-white text-sm focus:border-emerald-400 outline-none"
+              />
+            </div>
+            <div>
+              <label class="block text-xs text-slate-300 mb-1">Present % (e.g. 76.3 %)</label>
+              <input
+                id="editPercent"
+                type="text"
+                value="76.3 %"
+                oninput="updateSummaryManual('percent', this.value)"
+                class="w-full bg-slate-900 border border-slate-600 rounded px-3 py-1.5 text-white text-sm focus:border-emerald-400 outline-none"
+              />
+            </div>
+            <div>
+              <label class="block text-xs text-slate-300 mb-1">Leave (L)</label>
+              <input
+                id="editLeave"
+                type="number"
+                value="0"
+                oninput="updateSummaryExtra('leave', this.value)"
+                class="w-full bg-slate-900 border border-slate-600 rounded px-3 py-1.5 text-white text-sm focus:border-emerald-400 outline-none"
+              />
+            </div>
+            <div>
+              <label class="block text-xs text-slate-300 mb-1">Not Applicable (N)</label>
+              <input
+                id="editNA"
+                type="number"
+                value="0"
+                oninput="updateSummaryExtra('na', this.value)"
+                class="w-full bg-slate-900 border border-slate-600 rounded px-3 py-1.5 text-white text-sm focus:border-emerald-400 outline-none"
+              />
+            </div>
+            <div>
+              <label class="block text-xs text-slate-300 mb-1">On-Duty (O)</label>
+              <input
+                id="editOnDuty"
+                type="number"
+                value="0"
+                oninput="updateSummaryExtra('onDuty', this.value)"
+                class="w-full bg-slate-900 border border-slate-600 rounded px-3 py-1.5 text-white text-sm focus:border-emerald-400 outline-none"
+              />
+            </div>
+            <div>
+              <label class="block text-xs text-slate-300 mb-1">Penalty</label>
+              <input
+                id="editPenalty"
+                type="number"
+                value="0"
+                oninput="updateSummaryExtra('penalty', this.value)"
+                class="w-full bg-slate-900 border border-slate-600 rounded px-3 py-1.5 text-white text-sm focus:border-emerald-400 outline-none"
+              />
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 4: COLOURS & EXPORT -->
+      <div id="tabPanel-theme" class="space-y-5 hidden">
+        <div class="bg-slate-800/70 p-4 rounded-lg border border-slate-700 space-y-3">
+          <h3 class="text-xs font-bold uppercase tracking-wider text-emerald-400">Exact Portal Colours</h3>
+          <div class="grid grid-cols-2 gap-3 text-xs">
+            <label class="flex items-center justify-between bg-slate-900 p-2.5 rounded border border-slate-700">
+              <span>Top Header Bar</span>
+              <input type="color" id="colorHeaderBg" value="#08433E" oninput="updateThemeColor('--header-bg', this.value)" class="w-7 h-7 rounded cursor-pointer bg-transparent border-0" />
+            </label>
+            <label class="flex items-center justify-between bg-slate-900 p-2.5 rounded border border-slate-700">
+              <span>Table Header Blue</span>
+              <input type="color" id="colorTblHeader" value="#42718E" oninput="updateThemeColor('--tbl-header-bg', this.value)" class="w-7 h-7 rounded cursor-pointer bg-transparent border-0" />
+            </label>
+            <label class="flex items-center justify-between bg-slate-900 p-2.5 rounded border border-slate-700">
+              <span>Subject Cell Green</span>
+              <input type="color" id="colorSubjectGreen" value="#8CE98A" oninput="updateThemeColor('--subject-cell-bg', this.value)" class="w-7 h-7 rounded cursor-pointer bg-transparent border-0" />
+            </label>
+            <label class="flex items-center justify-between bg-slate-900 p-2.5 rounded border border-slate-700">
+              <span>Date Cell Pink</span>
+              <input type="color" id="colorDatePink" value="#F4B6C2" oninput="updateThemeColor('--date-cell-bg', this.value)" class="w-7 h-7 rounded cursor-pointer bg-transparent border-0" />
+            </label>
+            <label class="flex items-center justify-between bg-slate-900 p-2.5 rounded border border-slate-700">
+              <span>Show Button Green</span>
+              <input type="color" id="colorShowBtn" value="#1B8A5A" oninput="updateThemeColor('--show-btn-bg', this.value)" class="w-7 h-7 rounded cursor-pointer bg-transparent border-0" />
+            </label>
+            <label class="flex items-center justify-between bg-slate-900 p-2.5 rounded border border-slate-700">
+              <span>Title Sky Blue</span>
+              <input type="color" id="colorTitleBlue" value="#589AD6" oninput="updateThemeColor('--title-blue', this.value)" class="w-7 h-7 rounded cursor-pointer bg-transparent border-0" />
+            </label>
+            <label class="flex items-center justify-between bg-slate-900 p-2.5 rounded border border-slate-700">
+              <span>Gold Underline</span>
+              <input type="color" id="colorUnderlineGold" value="#F4C430" oninput="updateThemeColor('--underline-gold', this.value)" class="w-7 h-7 rounded cursor-pointer bg-transparent border-0" />
+            </label>
+          </div>
+        </div>
+
+        <!-- Backup / JSON Export & Import -->
+        <div class="bg-slate-800/70 p-4 rounded-lg border border-slate-700 space-y-3">
+          <h3 class="text-xs font-bold uppercase tracking-wider text-emerald-400">Save, Export & Reset</h3>
+          <div class="flex flex-wrap gap-2">
+            <button type="button" onclick="exportJsonState()" class="bg-blue-600 hover:bg-blue-500 text-white text-xs font-medium px-3 py-2 rounded transition">
+              Copy JSON Config
+            </button>
+            <button type="button" onclick="resetToScreenshotDefaults()" class="bg-rose-600 hover:bg-rose-500 text-white text-xs font-medium px-3 py-2 rounded transition">
+              Reset to Exact Screenshot
+            </button>
+          </div>
+          <textarea id="jsonExchangeBox" rows="4" placeholder="Paste JSON config here and click Import..." class="w-full bg-slate-900 border border-slate-700 rounded p-2 text-xs text-slate-300 font-mono outline-none"></textarea>
+          <button type="button" onclick="importJsonState()" class="bg-slate-700 hover:bg-slate-600 text-white text-xs font-medium px-3 py-1.5 rounded transition">
+            Import JSON Config
+          </button>
+        </div>
+      </div>
+
+    </div>
+  </aside>
+
+  <script>
+    // =========================================================
+    // 1. EXACT DEFAULT DATA MATCHING SCREENSHOTS 1, 2 & 3
+    // =========================================================
+    const SUBJECTS_LIST = [
+      { name: "INTRODUCTION TO PROBABILITY & STATISTICS", held: 29, present: 21, absent: 8, bg: "" },
+      { name: "TECHNICAL COMMUNICATION", held: 32, present: 27, absent: 5, bg: "" },
+      { name: "ARTIFICIAL INTELLIGENCE", held: 43, present: 36, absent: 7, bg: "" },
+      { name: "OOPM", held: 39, present: 30, absent: 9, bg: "" },
+      { name: "EVALUATION OF INTERNSHIP-I", held: 7, present: 4, absent: 3, bg: "" },
+      { name: "DATA STRUCTURES", held: 41, present: 30, absent: 11, bg: "" },
+      { name: "OOPM-P", held: 14, present: 8, absent: 6, bg: "" },
+      { name: "COMPUTER WORKSHOP-P", held: 14, present: 12, absent: 2, bg: "" },
+      { name: "DATA STRUCTURES-P", held: 16, present: 10, absent: 6, bg: "" },
+      { name: "MENTOR", held: 6, present: 4, absent: 2, bg: "" },
+      { name: "ARTIFICIAL INTELLIGENCE-P", held: 14, present: 14, absent: 0, bg: "" },
+      { name: "INTRODUCTION TO PROBABILITY & STATISTICS-T", held: 5, present: 4, absent: 1, bg: "" },
+      { name: "MINI PROJECT", held: 10, present: 6, absent: 4, bg: "" }
+    ];
+
+    // Exact LNCT Bhopal B.Tech III Sem CSE (AIML) Section F Timetable (Batch B2 Labs)
+    function getTimetableSlotsForDay(dayOfWeek, batch = "B2") {
+      const isB1 = batch === "B1";
+      const schedules = {
+        1: [ // MONDAY
+          { lect: "1", subject: "ARTIFICIAL INTELLIGENCE" },
+          { lect: "2", subject: "OOPM" },
+          { lect: "3", subject: "EVALUATION OF INTERNSHIP-I" },
+          { lect: "4", subject: "DATA STRUCTURES" },
+          { lect: "6", subject: isB1 ? "COMPUTER WORKSHOP-P" : "OOPM-P" },
+          { lect: "7", subject: isB1 ? "COMPUTER WORKSHOP-P" : "OOPM-P" },
+          { lect: "8", subject: "INTRODUCTION TO PROBABILITY & STATISTICS" },
+          { lect: "9", subject: "TECHNICAL COMMUNICATION" }
+        ],
+        2: [ // TUESDAY
+          { lect: "1", subject: "OOPM" },
+          { lect: "2", subject: "INTRODUCTION TO PROBABILITY & STATISTICS" },
+          { lect: "3", subject: "ARTIFICIAL INTELLIGENCE" },
+          { lect: "4", subject: "TECHNICAL COMMUNICATION" },
+          { lect: "6", subject: "DATA STRUCTURES" },
+          { lect: "7", subject: "DATA STRUCTURES" },
+          { lect: "8", subject: isB1 ? "OOPM-P" : "COMPUTER WORKSHOP-P" },
+          { lect: "9", subject: isB1 ? "OOPM-P" : "COMPUTER WORKSHOP-P" }
+        ],
+        3: [ // WEDNESDAY
+          { lect: "1", subject: isB1 ? "MINI PROJECT" : "DATA STRUCTURES-P" },
+          { lect: "2", subject: isB1 ? "MINI PROJECT" : "DATA STRUCTURES-P" },
+          { lect: "3", subject: "DATA STRUCTURES" },
+          { lect: "4", subject: "ARTIFICIAL INTELLIGENCE" },
+          { lect: "6", subject: "OOPM" },
+          { lect: "7", subject: "INTRODUCTION TO PROBABILITY & STATISTICS" },
+          { lect: "8", subject: "TECHNICAL COMMUNICATION" },
+          { lect: "9", subject: "ARTIFICIAL INTELLIGENCE" }
+        ],
+        4: [ // THURSDAY
+          { lect: "1", subject: "DATA STRUCTURES" },
+          { lect: "2", subject: "OOPM" },
+          { lect: "3", subject: isB1 ? "DATA STRUCTURES-P" : "ARTIFICIAL INTELLIGENCE-P" },
+          { lect: "4", subject: isB1 ? "DATA STRUCTURES-P" : "ARTIFICIAL INTELLIGENCE-P" },
+          { lect: "6", subject: "TECHNICAL COMMUNICATION" },
+          { lect: "7", subject: "INTRODUCTION TO PROBABILITY & STATISTICS" },
+          { lect: "8", subject: "ARTIFICIAL INTELLIGENCE" },
+          { lect: "9", subject: "MENTOR" }
+        ],
+        5: [ // FRIDAY
+          { lect: "1", subject: "OOPM" },
+          { lect: "2", subject: "OOPM" },
+          { lect: "3", subject: "DATA STRUCTURES" },
+          { lect: "4", subject: "ARTIFICIAL INTELLIGENCE" },
+          { lect: "6", subject: isB1 ? "ARTIFICIAL INTELLIGENCE-P" : "MINI PROJECT" },
+          { lect: "7", subject: isB1 ? "ARTIFICIAL INTELLIGENCE-P" : "MINI PROJECT" },
+          { lect: "8", subject: "INTRODUCTION TO PROBABILITY & STATISTICS-T" },
+          { lect: "9", subject: "TECHNICAL COMMUNICATION" }
+        ],
+        6: [ // SATURDAY
+          { lect: "1", subject: "MINI PROJECT" },
+          { lect: "2", subject: "MINI PROJECT" },
+          { lect: "3", subject: "MINI PROJECT" },
+          { lect: "4", subject: "MINI PROJECT" },
+          { lect: "6", subject: "MINI PROJECT" },
+          { lect: "7", subject: "MINI PROJECT" },
+          { lect: "8", subject: "MINI PROJECT" },
+          { lect: "9", subject: "MINI PROJECT" }
+        ]
+      };
+      return schedules[dayOfWeek] || [];
+    }
+
+    // Generates date-wise records from 01 Oct 2026 to 04 Nov 2026 using the exact weekday timetable
+    function generateTimetableRecords(batch = "B2") {
+      const records = [];
+      const start = new Date(2026, 9, 1); // 01 Oct 2026
+      const end = new Date(2026, 10, 4);  // 04 Nov 2026
+      const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+      const holidays = new Set(["02 Oct 2026", "20 Oct 2026"]); // Gandhi Jayanti & Dussehra
+
+      let dayIndex = 0;
+      for (let d = new Date(start); d <= end; d.setDate(d.getDate() + 1)) {
+        const dayOfWeek = d.getDay(); // 0 = Sunday
+        if (dayOfWeek === 0) continue;
+
+        const dd = String(d.getDate()).padStart(2, "0");
+        const mmm = months[d.getMonth()];
+        const yyyy = d.getFullYear();
+        const dateLabel = `${dd} ${mmm} ${yyyy}`;
+        if (holidays.has(dateLabel)) continue;
+
+        const slots = getTimetableSlotsForDay(dayOfWeek, batch);
+        slots.forEach((slot, slotIdx) => {
+          const isAbsent = ((dayIndex * 5 + slotIdx * 3) % 9 === 0) || ((dayIndex + slotIdx) % 7 === 0);
+          records.push({
+            date: dateLabel,
+            lecture: slot.lect,
+            subject: slot.subject,
+            status: isAbsent ? "A" : "P"
+          });
+        });
+
+        dayIndex++;
+      }
+      return records;
+    }
+
+    const DEFAULT_STATE = {
+      studentName: "UDAY PRATAP SINGH",
+      className: "B.Tech - C.S.E.- A.I.M.L.-",
+      fromDate: "26-Jul-2026",
+      toDate: "16-Nov-2026",
+      timetableBatch: "B2",
+      autoCalcSummary: true,
+      selectedDateSubject: "--All--",
+      showDateTableHeader: true,
+      summary: {
+        totalClasses: 270,
+        present: 206,
+        absent: 64,
+        leave: 0,
+        na: 0,
+        onDuty: 0,
+        penalty: 0,
+        percent: "76.3 %"
+      },
+      colors: {
+        "--header-bg": "#08433E",
+        "--tbl-header-bg": "#42718E",
+        "--subject-cell-bg": "#8CE98A",
+        "--date-cell-bg": "#F4B6C2",
+        "--show-btn-bg": "#1B8A5A",
+        "--title-blue": "#589AD6",
+        "--underline-gold": "#F4C430"
+      },
+      subjects: JSON.parse(JSON.stringify(SUBJECTS_LIST)),
+      dateRecords: generateTimetableRecords("B2")
+    };
+
+    const STORAGE_KEY = "attendance_portal_clone_v5_b2";
+    let appState = loadInitialState();
+
+    function loadInitialState() {
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          // Ensure backward compatibility if dateRecords were empty or colors missing
+          if (!parsed.colors["--date-cell-bg"]) parsed.colors["--date-cell-bg"] = "#F4B6C2";
+          if (!Array.isArray(parsed.dateRecords)) parsed.dateRecords = JSON.parse(JSON.stringify(DEFAULT_STATE.dateRecords));
+          if (!parsed.selectedDateSubject) parsed.selectedDateSubject = "--All--";
+          if (typeof parsed.showDateTableHeader !== "boolean") parsed.showDateTableHeader = true;
+          return parsed;
+        }
+      } catch (e) {
+        console.warn("Storage unavailable, using defaults");
+      }
+      return JSON.parse(JSON.stringify(DEFAULT_STATE));
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+      } catch (e) {
+        // Ignore storage quota errors
+      }
+    }
+
+    // =========================================================
+    // 2. RENDERING & RECALCULATION ENGINE
+    // =========================================================
+    function recalculateSummaryIfNeeded() {
+      if (!appState.autoCalcSummary) return;
+
+      let totalHeld = 0;
+      let totalPresent = 0;
+      let totalAbsent = 0;
+
+      appState.subjects.forEach((sub) => {
+        totalHeld += Number(sub.held) || 0;
+        totalPresent += Number(sub.present) || 0;
+        totalAbsent += Number(sub.absent) || 0;
+      });
+
+      appState.summary.totalClasses = totalHeld;
+      appState.summary.present = totalPresent;
+      appState.summary.absent = totalAbsent;
+
+      if (totalHeld > 0) {
+        const pct = (totalPresent / totalHeld) * 100;
+        // Format to 1 decimal place like "76.3 %" (matches screenshot 206/270 = 76.296 -> 76.3 %)
+        appState.summary.percent = `${pct.toFixed(1)} %`;
+      } else {
+        appState.summary.percent = "0.0 %";
+      }
+    }
+
+    function renderPortal() {
+      recalculateSummaryIfNeeded();
+
+      // Apply CSS theme variables
+      Object.entries(appState.colors).forEach(([cssVar, val]) => {
+        document.documentElement.style.setProperty(cssVar, val);
+      });
+
+      // Student & Form fields
+      document.getElementById("portalStudentName").value = appState.studentName;
+      const classSelect = document.getElementById("portalClassSelect");
+      classSelect.innerHTML = `<option value="${escapeHtml(appState.className)}">${escapeHtml(appState.className)}</option>`;
+      document.getElementById("portalFromDate").value = appState.fromDate;
+      document.getElementById("portalToDate").value = appState.toDate;
+
+      // Summary fields
+      document.getElementById("sumTotalClasses").textContent = appState.summary.totalClasses;
+      document.getElementById("sumPresent").textContent = appState.summary.present;
+      document.getElementById("sumAbsent").textContent = appState.summary.absent;
+      document.getElementById("sumLeave").textContent = appState.summary.leave;
+      document.getElementById("sumNA").textContent = appState.summary.na;
+      document.getElementById("sumOnDuty").textContent = appState.summary.onDuty;
+      document.getElementById("sumPenalty").textContent = appState.summary.penalty;
+      document.getElementById("sumPercent").textContent = appState.summary.percent;
+
+      // Subject-Wise Table
+      const tbody = document.getElementById("subjectTableBody");
+      tbody.innerHTML = appState.subjects
+        .map((sub) => {
+          const held = Number(sub.held) || 0;
+          const present = Number(sub.present) || 0;
+          const absent = Number(sub.absent) || 0;
+          const pct = held > 0 ? ((present / held) * 100).toFixed(2) + " %" : "0.00 %";
+          const bgStyle = sub.bg ? `style="background-color: ${escapeHtml(sub.bg)};"` : "";
+
+          return `
+            <tr>
+              <td class="cell-subject" ${bgStyle}>${escapeHtml(sub.name)}</td>
+              <td class="cell-num">${held}</td>
+              <td class="cell-num">${present}</td>
+              <td class="cell-num">${absent}</td>
+              <td class="cell-num">${pct}</td>
+            </tr>
+          `;
+        })
+        .join("");
+
+      // Populate Subject Filter Dropdown in Date-Wise Section
+      const dateSubjectSelect = document.getElementById("portalDateSubjectFilter");
+      const currentFilter = appState.selectedDateSubject || "--All--";
+      const subjectOptions = appState.subjects
+        .map((s) => `<option value="${escapeHtml(s.name)}" ${currentFilter === s.name ? "selected" : ""}>${escapeHtml(s.name)}</option>`)
+        .join("");
+      dateSubjectSelect.innerHTML = `<option value="--All--" ${currentFilter === "--All--" ? "selected" : ""}>--All--</option>${subjectOptions}`;
+
+      // Toggle Date-Wise Table Header visibility
+      const dwHead = document.getElementById("dateWiseTableHead");
+      if (dwHead) {
+        dwHead.style.display = appState.showDateTableHeader ? "" : "none";
+      }
+
+      // Render Date-Wise Table Rows
+      const dwBody = document.getElementById("dateWiseTableBody");
+      const filteredRecords = appState.dateRecords
+        .map((rec, originalIdx) => ({ ...rec, originalIdx }))
+        .filter((rec) => currentFilter === "--All--" || rec.subject === currentFilter);
+
+      if (filteredRecords.length === 0) {
+        dwBody.innerHTML = `
+          <tr>
+            <td colspan="4" class="p-3 text-center text-xs text-gray-500 bg-white">No attendance records found for this subject.</td>
+          </tr>
+        `;
+      } else {
+        dwBody.innerHTML = filteredRecords
+          .map((rec) => {
+            const stackedDate = formatStackedDate(rec.date);
+            const statusClass = `dw-status-${rec.status || "A"}`;
+            return `
+              <tr>
+                <td class="dw-col-date">${stackedDate}</td>
+                <td class="dw-col-lect">${escapeHtml(rec.lecture ?? "")}</td>
+                <td class="dw-col-subj">${escapeHtml(rec.subject)}</td>
+                <td
+                  class="dw-col-status ${statusClass}"
+                  onclick="quickToggleDateStatus(${rec.originalIdx})"
+                  title="Click to toggle P / A"
+                >${escapeHtml(rec.status)}</td>
+              </tr>
+            `;
+          })
+          .join("");
+      }
+
+      syncEditorInputs();
+      positionFabButton();
+      saveState();
+    }
+
+    function formatStackedDate(dateStr) {
+      const parts = String(dateStr || "").trim().split(/[\s-]+/);
+      if (parts.length >= 3) {
+        return `${escapeHtml(parts[0])}<br />${escapeHtml(parts[1])}<br />${escapeHtml(parts[2])}`;
+      }
+      return escapeHtml(dateStr);
+    }
+
+    // =========================================================
+    // 3. EDITOR DASHBOARD SYNC & CONTROLS
+    // =========================================================
+    function syncEditorInputs() {
+      document.getElementById("editStudentName").value = appState.studentName;
+      document.getElementById("editClassName").value = appState.className;
+      document.getElementById("editFromDate").value = appState.fromDate;
+      document.getElementById("editToDate").value = appState.toDate;
+
+      document.getElementById("autoCalcSummaryToggle").checked = appState.autoCalcSummary;
+      document.getElementById("showDateTableHeaderToggle").checked = appState.showDateTableHeader;
+      const batchSel = document.getElementById("timetableBatchSelect");
+      if (batchSel) batchSel.value = appState.timetableBatch || "B2";
+      document.getElementById("editTotalClasses").value = appState.summary.totalClasses;
+      document.getElementById("editPresent").value = appState.summary.present;
+      document.getElementById("editAbsent").value = appState.summary.absent;
+      document.getElementById("editPercent").value = appState.summary.percent;
+      document.getElementById("editLeave").value = appState.summary.leave;
+      document.getElementById("editNA").value = appState.summary.na;
+      document.getElementById("editOnDuty").value = appState.summary.onDuty;
+      document.getElementById("editPenalty").value = appState.summary.penalty;
+
+      const badge = document.getElementById("summarySyncBadge");
+      badge.textContent = appState.autoCalcSummary ? "Auto-Synced" : "Manual Override";
+      badge.className = appState.autoCalcSummary
+        ? "text-[11px] px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300"
+        : "text-[11px] px-2 py-0.5 rounded bg-amber-500/20 text-amber-300";
+
+      // Sync color pickers
+      document.getElementById("colorHeaderBg").value = appState.colors["--header-bg"] || "#08433E";
+      document.getElementById("colorTblHeader").value = appState.colors["--tbl-header-bg"] || "#42718E";
+      document.getElementById("colorSubjectGreen").value = appState.colors["--subject-cell-bg"] || "#8CE98A";
+      document.getElementById("colorDatePink").value = appState.colors["--date-cell-bg"] || "#F4B6C2";
+      document.getElementById("colorShowBtn").value = appState.colors["--show-btn-bg"] || "#1B8A5A";
+      document.getElementById("colorTitleBlue").value = appState.colors["--title-blue"] || "#589AD6";
+      document.getElementById("colorUnderlineGold").value = appState.colors["--underline-gold"] || "#F4C430";
+    }
+
+    function renderEditorSubjects() {
+      const container = document.getElementById("editorSubjectsList");
+      container.innerHTML = appState.subjects
+        .map((sub, idx) => {
+          const held = Number(sub.held) || 0;
+          const present = Number(sub.present) || 0;
+          const pct = held > 0 ? ((present / held) * 100).toFixed(2) + "%" : "0.00%";
+          const effectiveColor = sub.bg || appState.colors["--subject-cell-bg"] || "#8CE98A";
+
+          return `
+            <div class="bg-slate-800/90 border border-slate-700 rounded-lg p-3 space-y-2.5">
+              <div class="flex items-center gap-2">
+                <span class="text-xs font-mono text-slate-400 w-5">#${idx + 1}</span>
+                <input
+                  type="text"
+                  value="${escapeHtml(sub.name)}"
+                  oninput="updateSubjectField(${idx}, 'name', this.value)"
+                  class="flex-1 bg-slate-900 border border-slate-600 rounded px-2.5 py-1 text-xs text-white focus:border-emerald-400 outline-none"
+                  placeholder="Subject Name"
+                />
+                <input
+                  type="color"
+                  value="${effectiveColor}"
+                  oninput="updateSubjectField(${idx}, 'bg', this.value)"
+                  title="Row Highlight Colour"
+                  class="w-6 h-6 rounded cursor-pointer bg-transparent border-0 shrink-0"
+                />
+                <button
+                  type="button"
+                  onclick="moveSubjectRow(${idx}, -1)"
+                  title="Move Up"
+                  class="p-1 text-slate-400 hover:text-white disabled:opacity-30"
+                  ${idx === 0 ? "disabled" : ""}
+                >↑</button>
+                <button
+                  type="button"
+                  onclick="moveSubjectRow(${idx}, 1)"
+                  title="Move Down"
+                  class="p-1 text-slate-400 hover:text-white disabled:opacity-30"
+                  ${idx === appState.subjects.length - 1 ? "disabled" : ""}
+                >↓</button>
+                <button
+                  type="button"
+                  onclick="deleteSubjectRow(${idx})"
+                  title="Delete Subject"
+                  class="p-1 text-rose-400 hover:text-rose-300"
+                >✕</button>
+              </div>
+
+              <div class="grid grid-cols-4 gap-2 items-end pl-7">
+                <div>
+                  <label class="block text-[10px] text-slate-400 mb-0.5">Held</label>
+                  <input
+                    type="number"
+                    min="0"
+                    value="${sub.held}"
+                    oninput="updateSubjectCount(${idx}, 'held', this.value)"
+                    class="w-full bg-slate-900 border border-slate-600 rounded px-2 py-1 text-xs text-white outline-none focus:border-emerald-400"
+                  />
+                </div>
+                <div>
+                  <label class="block text-[10px] text-slate-400 mb-0.5">Present</label>
+                  <input
+                    type="number"
+                    min="0"
+                    value="${sub.present}"
+                    oninput="updateSubjectCount(${idx}, 'present', this.value)"
+                    class="w-full bg-slate-900 border border-slate-600 rounded px-2 py-1 text-xs text-emerald-300 outline-none focus:border-emerald-400"
+                  />
+                </div>
+                <div>
+                  <label class="block text-[10px] text-slate-400 mb-0.5">Absent</label>
+                  <input
+                    type="number"
+                    min="0"
+                    value="${sub.absent}"
+                    oninput="updateSubjectCount(${idx}, 'absent', this.value)"
+                    class="w-full bg-slate-900 border border-slate-600 rounded px-2 py-1 text-xs text-rose-300 outline-none focus:border-emerald-400"
+                  />
+                </div>
+                <div class="text-right pb-1">
+                  <span class="text-[11px] font-semibold text-slate-300">${pct}</span>
+                </div>
+              </div>
+            </div>
+          `;
+        })
+        .join("");
+    }
+
+    function updateSubjectField(index, field, value) {
+      appState.subjects[index][field] = value;
+      renderPortal();
+    }
+
+    function updateSubjectCount(index, field, rawVal) {
+      const val = Math.max(0, parseInt(rawVal, 10) || 0);
+      const sub = appState.subjects[index];
+      sub[field] = val;
+
+      // Smart math sync: keep Held = Present + Absent consistent
+      if (field === "present") {
+        sub.held = sub.present + (Number(sub.absent) || 0);
+      } else if (field === "absent") {
+        sub.held = (Number(sub.present) || 0) + sub.absent;
+      } else if (field === "held") {
+        if (sub.present <= val) {
+          sub.absent = val - sub.present;
+        } else {
+          sub.present = val;
+          sub.absent = 0;
+        }
+      }
+
+      renderPortal();
+      renderEditorSubjects();
+    }
+
+    function addSubjectRow() {
+      appState.subjects.push({
+        name: "NEW SUBJECT",
+        held: 10,
+        present: 8,
+        absent: 2,
+        bg: ""
+      });
+      renderPortal();
+      renderEditorSubjects();
+      showToast("Subject added");
+    }
+
+    function deleteSubjectRow(index) {
+      appState.subjects.splice(index, 1);
+      renderPortal();
+      renderEditorSubjects();
+      showToast("Subject removed");
+    }
+
+    function moveSubjectRow(index, direction) {
+      const target = index + direction;
+      if (target < 0 || target >= appState.subjects.length) return;
+      const temp = appState.subjects[index];
+      appState.subjects[index] = appState.subjects[target];
+      appState.subjects[target] = temp;
+      renderPortal();
+      renderEditorSubjects();
+    }
+
+    function updateField(key, value) {
+      appState[key] = value;
+      renderPortal();
+    }
+
+    function syncFromPortal(key, value) {
+      appState[key] = value;
+      saveState();
+      syncEditorInputs();
+    }
+
+    function syncClassFromPortal(value) {
+      appState.className = value;
+      saveState();
+    }
+
+    function toggleAutoCalcSummary(enabled) {
+      appState.autoCalcSummary = enabled;
+      renderPortal();
+    }
+
+    function updateSummaryManual(key, value) {
+      appState.autoCalcSummary = false;
+      appState.summary[key] = key === "percent" ? value : (parseInt(value, 10) || 0);
+      renderPortal();
+    }
+
+    function updateSummaryExtra(key, value) {
+      appState.summary[key] = parseInt(value, 10) || 0;
+      renderPortal();
+    }
+
+    function updateThemeColor(cssVar, value) {
+      appState.colors[cssVar] = value;
+      renderPortal();
+      if (cssVar === "--subject-cell-bg") {
+        renderEditorSubjects();
+      }
+    }
+
+    // Date-wise records management
+    function setDateWiseFilter(subjectVal) {
+      appState.selectedDateSubject = subjectVal;
+      renderPortal();
+    }
+
+    function toggleDateWiseHeader(show) {
+      appState.showDateTableHeader = show;
+      renderPortal();
+    }
+
+    function applyTimetableSchedule(batchOverride) {
+      if (batchOverride) {
+        appState.timetableBatch = batchOverride;
+      }
+      const batch = appState.timetableBatch || "B2";
+      appState.dateRecords = generateTimetableRecords(batch);
+      renderPortal();
+      renderEditorDateRecords();
+      showToast(`Applied ${batch} timetable across all dates`);
+    }
+
+    function quickToggleDateStatus(index) {
+      if (document.body.classList.contains("clean-screenshot-mode")) return;
+      const rec = appState.dateRecords[index];
+      if (!rec) return;
+      rec.status = rec.status === "P" ? "A" : "P";
+      renderPortal();
+      renderEditorDateRecords();
+      showToast(`${rec.subject}: Marked ${rec.status === "P" ? "Present (P)" : "Absent (A)"}`);
+    }
+
+    function addDateRecord() {
+      appState.dateRecords.unshift({
+        date: "06 Oct 2026",
+        lecture: "1",
+        subject: appState.subjects[0]?.name || "DATA STRUCTURES",
+        status: "P"
+      });
+      renderEditorDateRecords();
+      renderPortal();
+      showToast("Date-wise record added");
+    }
+
+    function deleteDateRecord(index) {
+      appState.dateRecords.splice(index, 1);
+      renderEditorDateRecords();
+      renderPortal();
+      showToast("Date-wise record removed");
+    }
+
+    function moveDateRecord(index, dir) {
+      const target = index + dir;
+      if (target < 0 || target >= appState.dateRecords.length) return;
+      const tmp = appState.dateRecords[index];
+      appState.dateRecords[index] = appState.dateRecords[target];
+      appState.dateRecords[target] = tmp;
+      renderEditorDateRecords();
+      renderPortal();
+    }
+
+    function renderEditorDateRecords() {
+      const box = document.getElementById("editorDateRecords");
+      if (!appState.dateRecords.length) {
+        box.innerHTML = `<div class="text-xs text-slate-400 text-center py-4">No date-wise rows yet. Click "+ Add Date Entry" above.</div>`;
+        return;
+      }
+
+      const subjectNames = appState.subjects.map((s) => s.name);
+
+      box.innerHTML = appState.dateRecords
+        .map((rec, i) => {
+          const allOptions = subjectNames.includes(rec.subject)
+            ? subjectNames
+            : [rec.subject, ...subjectNames];
+
+          const optionsHtml = allOptions
+            .map((name) => `<option value="${escapeHtml(name)}" ${name === rec.subject ? "selected" : ""}>${escapeHtml(name)}</option>`)
+            .join("");
+
+          return `
+            <div class="bg-slate-800/90 border border-slate-700 rounded-lg p-2.5 space-y-2 text-xs">
+              <div class="flex items-center gap-1.5">
+                <span class="font-mono text-slate-400 w-5">#${i + 1}</span>
+                <input
+                  type="text"
+                  value="${escapeHtml(rec.date)}"
+                  placeholder="DD MMM YYYY"
+                  oninput="appState.dateRecords[${i}].date=this.value; renderPortal();"
+                  class="w-28 bg-slate-900 border border-slate-600 rounded px-2 py-1 text-white outline-none focus:border-emerald-400"
+                  title="Date (e.g. 29 Sep 2026)"
+                />
+                <input
+                  type="text"
+                  value="${escapeHtml(rec.lecture ?? '')}"
+                  placeholder="Lect."
+                  oninput="appState.dateRecords[${i}].lecture=this.value; renderPortal();"
+                  class="w-14 bg-slate-900 border border-slate-600 rounded px-2 py-1 text-white text-center outline-none focus:border-emerald-400"
+                  title="Lecture / Period No."
+                />
+                <select
+                  onchange="appState.dateRecords[${i}].status=this.value; renderPortal();"
+                  class="w-16 bg-slate-900 border border-slate-600 rounded px-1.5 py-1 font-semibold text-white outline-none focus:border-emerald-400"
+                  title="Attendance Status"
+                >
+                  <option value="P" ${rec.status === "P" ? "selected" : ""}>P</option>
+                  <option value="A" ${rec.status === "A" ? "selected" : ""}>A</option>
+                  <option value="L" ${rec.status === "L" ? "selected" : ""}>L</option>
+                  <option value="O" ${rec.status === "O" ? "selected" : ""}>O</option>
+                  <option value="N" ${rec.status === "N" ? "selected" : ""}>N</option>
+                </select>
+                <div class="ml-auto flex items-center gap-0.5">
+                  <button type="button" onclick="moveDateRecord(${i}, -1)" ${i === 0 ? "disabled" : ""} class="p-1 text-slate-400 hover:text-white disabled:opacity-30" title="Move Up">↑</button>
+                  <button type="button" onclick="moveDateRecord(${i}, 1)" ${i === appState.dateRecords.length - 1 ? "disabled" : ""} class="p-1 text-slate-400 hover:text-white disabled:opacity-30" title="Move Down">↓</button>
+                  <button type="button" onclick="deleteDateRecord(${i})" class="p-1 text-rose-400 hover:text-rose-300" title="Delete Entry">✕</button>
+                </div>
+              </div>
+              <div class="pl-6">
+                <select
+                  onchange="appState.dateRecords[${i}].subject=this.value; renderPortal();"
+                  class="w-full bg-slate-900 border border-slate-600 rounded px-2 py-1 text-white outline-none focus:border-emerald-400"
+                >
+                  ${optionsHtml}
+                </select>
+              </div>
+            </div>
+          `;
+        })
+        .join("");
+    }
+
+    // =========================================================
+    // 4. UI NAVIGATION, TABS, EXPORT & RESPONSIVE POSITIONING
+    // =========================================================
+    function switchEditorTab(tabName) {
+      ["subjects", "datewise", "student", "theme"].forEach((t) => {
+        const panel = document.getElementById(`tabPanel-${t}`);
+        const btn = document.getElementById(`tabBtn-${t}`);
+        if (t === tabName) {
+          panel.classList.remove("hidden");
+          btn.className = "tab-btn px-3 py-2 rounded-t bg-slate-900 text-emerald-400 border-t border-x border-slate-700 whitespace-nowrap";
+        } else {
+          panel.classList.add("hidden");
+          btn.className = "tab-btn px-3 py-2 rounded-t text-slate-400 hover:text-white whitespace-nowrap";
+        }
+      });
+    }
+
+    function toggleEditorDrawer(forceState) {
+      const drawer = document.getElementById("editorDrawer");
+      const isClosed = drawer.classList.contains("translate-x-full");
+      const shouldOpen = typeof forceState === "boolean" ? forceState : isClosed;
+
+      if (shouldOpen) {
+        drawer.classList.remove("translate-x-full", "lg:hidden");
+      } else {
+        drawer.classList.add("translate-x-full", "lg:hidden");
+      }
+      setTimeout(positionFabButton, 310);
+    }
+
+    function toggleCleanMode() {
+      document.body.classList.toggle("clean-screenshot-mode");
+      const isClean = document.body.classList.contains("clean-screenshot-mode");
+      showToast(isClean ? "Clean Screenshot Mode ON (Press E to restore)" : "Editor Controls Restored");
+      setTimeout(positionFabButton, 50);
+    }
+
+    function handleShowClick() {
+      renderPortal();
+      showToast("Attendance records refreshed");
+    }
+
+    function scrollToTopPortal() {
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function positionFabButton() {
+      const portal = document.getElementById("portalContainer");
+      const fab = document.getElementById("fabScrollTop");
+      if (!portal || !fab) return;
+      const rect = portal.getBoundingClientRect();
+      // Place 24px inside the right edge of the portal container
+      const rightOffset = Math.max(16, window.innerWidth - rect.right + 22);
+      fab.style.right = `${rightOffset}px`;
+    }
+
+    function exportJsonState() {
+      const box = document.getElementById("jsonExchangeBox");
+      box.value = JSON.stringify(appState, null, 2);
+      box.select();
+      document.execCommand("copy");
+      showToast("JSON configuration copied to clipboard!");
+    }
+
+    function importJsonState() {
+      const box = document.getElementById("jsonExchangeBox");
+      try {
+        const parsed = JSON.parse(box.value);
+        if (!parsed.subjects || !parsed.summary) throw new Error("Invalid structure");
+        appState = parsed;
+        renderPortal();
+        renderEditorSubjects();
+        renderEditorDateRecords();
+        showToast("JSON configuration imported!");
+      } catch (err) {
+        showToast("Invalid JSON format");
+      }
+    }
+
+    function resetToScreenshotDefaults() {
+      appState = JSON.parse(JSON.stringify(DEFAULT_STATE));
+      localStorage.removeItem(STORAGE_KEY);
+      renderPortal();
+      renderEditorSubjects();
+      renderEditorDateRecords();
+      showToast("Restored exact screenshot state");
+    }
+
+    function showToast(msg) {
+      const toast = document.getElementById("toastBanner");
+      toast.textContent = msg;
+      toast.classList.add("show");
+      clearTimeout(window.__toastTimer);
+      window.__toastTimer = setTimeout(() => {
+        toast.classList.remove("show");
+      }, 2200);
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    // Keyboard shortcut 'E' for Clean Screenshot Mode & double-click header title
+    document.addEventListener("keydown", (e) => {
+      if (["INPUT", "TEXTAREA", "SELECT"].includes(document.activeElement.tagName)) return;
+      if (e.key.toLowerCase() === "e") {
+        toggleCleanMode();
+      }
+    });
+
+    document.getElementById("headerTitle").addEventListener("dblclick", toggleCleanMode);
+    window.addEventListener("resize", positionFabButton);
+
+    // Initialize on mobile as closed drawer, on desktop as open side-by-side panel
+    window.addEventListener("DOMContentLoaded", () => {
+      if (window.innerWidth < 1024) {
+        document.getElementById("editorDrawer").classList.add("translate-x-full");
+      }
+      renderPortal();
+      renderEditorSubjects();
+      renderEditorDateRecords();
+    });
+  </script>
+</body>
+</html>
