@@ -1,0 +1,2272 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MiniStream - Video Sharing Platform</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        dark: {
+                            900: '#0f0f0f',
+                            800: '#1f1f1f',
+                            700: '#272727',
+                            600: '#3f3f3f',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Inter', sans-serif; }
+        ::-webkit-scrollbar { width: 8px; height: 8px; }
+        ::-webkit-scrollbar-track { background: #1f1f1f; }
+        ::-webkit-scrollbar-thumb { background: #3f3f3f; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #555; }
+    </style>
+</head>
+<body class="bg-dark-900 text-gray-100 min-h-screen flex flex-col selection:bg-red-600 selection:text-white">
+
+    <!-- Toast Container -->
+    <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col space-y-2 pointer-events-none"></div>
+
+    <!-- Navigation Bar -->
+    <nav class="sticky top-0 z-40 bg-dark-800 border-b border-dark-600 px-4 lg:px-6 py-3 flex justify-between items-center shadow-lg">
+        <div class="flex items-center space-x-4">
+            <button id="sidebar-toggle" onclick="toggleSidebar()" class="text-gray-300 hover:text-white p-2 rounded-lg hover:bg-dark-700 transition">
+                <i class="fa-solid fa-bars text-xl"></i>
+            </button>
+            <div class="flex items-center space-x-2 cursor-pointer" onclick="navigateToHome()">
+                <div class="bg-red-600 text-white p-2 rounded-xl flex items-center justify-center shadow-md">
+                    <i class="fa-solid fa-play text-sm"></i>
+                </div>
+                <span class="text-xl font-bold tracking-tight bg-gradient-to-r from-red-500 to-pink-500 bg-clip-text text-transparent">MiniStream</span>
+            </div>
+        </div>
+
+        <!-- Search Bar -->
+        <div class="flex-1 max-w-xl mx-4 hidden md:flex items-center">
+            <div class="relative w-full flex">
+                <input type="text" id="search-input" onkeyup="if(event.key==='Enter') handleSearch()" placeholder="Search videos by title, creator, tag, or description..." 
+                    class="w-full bg-dark-900 border border-dark-600 rounded-l-full px-5 py-2 text-sm focus:outline-none focus:border-red-500 text-white placeholder-gray-500 transition">
+                <button onclick="handleSearch()" class="bg-dark-700 border border-l-0 border-dark-600 px-5 rounded-r-full hover:bg-dark-600 text-gray-300 transition">
+                    <i class="fa-solid fa-magnifying-glass"></i>
+                </button>
+            </div>
+        </div>
+
+        <!-- Right Controls -->
+        <div class="flex items-center space-x-2 sm:space-x-3">
+            <!-- Notifications Bell -->
+            <div class="relative" id="notif-wrapper">
+                <button onclick="toggleNotificationsDropdown()" class="relative p-2.5 rounded-full bg-dark-700 hover:bg-dark-600 text-gray-200 transition">
+                    <i class="fa-solid fa-bell text-sm"></i>
+                    <span id="notif-badge" class="hidden absolute -top-1 -right-1 bg-red-600 text-white text-[10px] font-bold px-1.5 py-0.5 rounded-full">0</span>
+                </button>
+                <div id="notif-dropdown" class="hidden absolute right-0 mt-2 w-80 bg-dark-800 border border-dark-600 rounded-2xl shadow-2xl overflow-hidden z-50">
+                    <div class="px-4 py-3 border-b border-dark-700 flex justify-between items-center">
+                        <span class="text-xs font-bold uppercase tracking-wider text-gray-300">Notifications</span>
+                        <button onclick="markAllNotificationsRead()" class="text-[11px] text-red-400 hover:text-red-300 font-semibold">Mark all read</button>
+                    </div>
+                    <div id="notif-list" class="max-h-72 overflow-y-auto divide-y divide-dark-700 text-xs">
+                        <div class="p-4 text-center text-gray-500">No notifications yet.</div>
+                    </div>
+                </div>
+            </div>
+
+            <button onclick="openUploadModal()" class="bg-red-600 hover:bg-red-700 text-white px-4 py-2 rounded-full font-medium text-sm transition shadow-lg hover:shadow-red-600/30 flex items-center space-x-2">
+                <i class="fa-solid fa-video"></i>
+                <span class="hidden sm:inline">Upload</span>
+            </button>
+
+            <div id="auth-container"></div>
+        </div>
+    </nav>
+
+    <!-- Main Container -->
+    <div class="flex flex-1 overflow-hidden">
+        <!-- Sidebar -->
+        <aside id="sidebar" class="w-64 bg-dark-800 border-r border-dark-600 flex-shrink-0 flex flex-col transition-all duration-300 z-30 hidden md:flex">
+            <div class="p-4 space-y-1">
+                <button onclick="switchView('home')" id="nav-home" class="w-full flex items-center space-x-4 px-4 py-2.5 rounded-xl hover:bg-dark-700 font-medium text-gray-300 hover:text-white transition text-sm">
+                    <i class="fa-solid fa-house w-5 text-center text-red-500"></i>
+                    <span>Home</span>
+                </button>
+                <button onclick="switchView('trending')" id="nav-trending" class="w-full flex items-center space-x-4 px-4 py-2.5 rounded-xl hover:bg-dark-700 font-medium text-gray-300 hover:text-white transition text-sm">
+                    <i class="fa-solid fa-fire w-5 text-center text-orange-500"></i>
+                    <span>Trending</span>
+                </button>
+                <button onclick="switchView('subscriptions')" id="nav-subscriptions" class="w-full flex items-center space-x-4 px-4 py-2.5 rounded-xl hover:bg-dark-700 font-medium text-gray-300 hover:text-white transition text-sm">
+                    <i class="fa-solid fa-clapperboard w-5 text-center text-blue-500"></i>
+                    <span>Subscriptions</span>
+                </button>
+            </div>
+            <hr class="border-dark-600 mx-4 my-1">
+            <div class="p-4 space-y-1">
+                <div class="px-4 py-1 text-xs font-semibold text-gray-500 uppercase tracking-wider">Library</div>
+                <button onclick="switchView('history')" id="nav-history" class="w-full flex items-center space-x-4 px-4 py-2.5 rounded-xl hover:bg-dark-700 font-medium text-gray-300 hover:text-white transition text-sm">
+                    <i class="fa-solid fa-history w-5 text-center text-yellow-500"></i>
+                    <span>History</span>
+                </button>
+                <button onclick="switchView('liked')" id="nav-liked" class="w-full flex items-center space-x-4 px-4 py-2.5 rounded-xl hover:bg-dark-700 font-medium text-gray-300 hover:text-white transition text-sm">
+                    <i class="fa-solid fa-thumbs-up w-5 text-center text-green-500"></i>
+                    <span>Liked Videos</span>
+                </button>
+                <button onclick="switchView('playlists')" id="nav-playlists" class="w-full flex items-center space-x-4 px-4 py-2.5 rounded-xl hover:bg-dark-700 font-medium text-gray-300 hover:text-white transition text-sm">
+                    <i class="fa-solid fa-list-ul w-5 text-center text-cyan-400"></i>
+                    <span>Playlists</span>
+                </button>
+            </div>
+            <hr class="border-dark-600 mx-4 my-1">
+            <div class="p-4 space-y-1">
+                <div class="px-4 py-1 text-xs font-semibold text-gray-500 uppercase tracking-wider">Creator &amp; Account</div>
+                <button onclick="switchView('my-videos')" id="nav-my-videos" class="w-full flex items-center space-x-4 px-4 py-2.5 rounded-xl hover:bg-dark-700 font-medium text-gray-300 hover:text-white transition text-sm">
+                    <i class="fa-solid fa-sliders w-5 text-center text-purple-500"></i>
+                    <span>Creator Studio</span>
+                </button>
+                <button onclick="switchView('settings')" id="nav-settings" class="w-full flex items-center space-x-4 px-4 py-2.5 rounded-xl hover:bg-dark-700 font-medium text-gray-300 hover:text-white transition text-sm">
+                    <i class="fa-solid fa-gear w-5 text-center text-gray-400"></i>
+                    <span>Account Settings</span>
+                </button>
+            </div>
+            <div class="mt-auto p-4 border-t border-dark-600 text-xs text-gray-500 text-center">
+                MiniStream v5.1 &bull; Persistent Session
+            </div>
+        </aside>
+
+        <!-- Main View -->
+        <main id="app-view" class="flex-1 overflow-y-auto p-4 lg:p-8 bg-dark-900"></main>
+    </div>
+
+    <!-- Custom Confirm Modal -->
+    <div id="confirm-modal" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-dark-800 border border-dark-600 rounded-2xl max-w-sm w-full p-6 shadow-2xl space-y-4">
+            <h3 id="confirm-modal-title" class="text-lg font-bold text-white">Confirm Action</h3>
+            <p id="confirm-modal-message" class="text-xs text-gray-300 leading-relaxed"></p>
+            <div class="flex justify-end space-x-2 pt-2">
+                <button type="button" onclick="closeConfirmModal(false)" class="bg-dark-700 hover:bg-dark-600 text-gray-300 px-4 py-2 rounded-xl text-xs font-semibold">Cancel</button>
+                <button type="button" id="confirm-modal-ok" onclick="closeConfirmModal(true)" class="bg-red-600 hover:bg-red-700 text-white px-4 py-2 rounded-xl text-xs font-bold">Confirm</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Auth Modal -->
+    <div id="auth-modal" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-dark-800 border border-dark-600 rounded-2xl max-w-md w-full p-6 shadow-2xl relative">
+            <div class="flex justify-between items-center mb-5">
+                <div class="flex items-center space-x-3">
+                    <div class="bg-red-600/20 text-red-500 p-2.5 rounded-xl">
+                        <i class="fa-solid fa-user-lock text-lg"></i>
+                    </div>
+                    <div>
+                        <h3 id="auth-modal-title" class="text-xl font-bold text-white">Sign In</h3>
+                        <p id="auth-modal-subtitle" class="text-xs text-gray-400">Enter your username and password</p>
+                    </div>
+                </div>
+                <button onclick="closeAuthModal()" class="text-gray-400 hover:text-white p-2 rounded-lg hover:bg-dark-700 transition">
+                    <i class="fa-solid fa-xmark text-lg"></i>
+                </button>
+            </div>
+
+            <div class="grid grid-cols-2 gap-2 bg-dark-900 p-1 rounded-xl border border-dark-600 mb-5">
+                <button type="button" id="tab-login" onclick="setAuthMode('login')" class="py-2 rounded-lg text-xs font-bold bg-red-600 text-white transition">Sign In</button>
+                <button type="button" id="tab-register" onclick="setAuthMode('register')" class="py-2 rounded-lg text-xs font-bold text-gray-400 hover:text-white transition">Create Account</button>
+            </div>
+
+            <form id="auth-form" class="space-y-4">
+                <div>
+                    <label class="block text-xs font-semibold text-gray-400 uppercase tracking-wider mb-1">Username</label>
+                    <input type="text" id="auth-username" placeholder="e.g. alex_creator" required minlength="3" maxlength="24"
+                        class="w-full bg-dark-900 border border-dark-600 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:border-red-500 text-white">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-gray-400 uppercase tracking-wider mb-1">Password</label>
+                    <input type="password" id="auth-password" placeholder="At least 6 characters" required minlength="6"
+                        class="w-full bg-dark-900 border border-dark-600 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:border-red-500 text-white">
+                </div>
+                <div id="confirm-password-group" class="hidden">
+                    <label class="block text-xs font-semibold text-gray-400 uppercase tracking-wider mb-1">Confirm Password</label>
+                    <input type="password" id="auth-password-confirm" placeholder="Re-enter your password" minlength="6"
+                        class="w-full bg-dark-900 border border-dark-600 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:border-red-500 text-white">
+                </div>
+                <button type="submit" id="auth-submit-btn" class="w-full bg-red-600 hover:bg-red-700 text-white py-2.5 rounded-xl font-bold text-sm shadow-lg transition">Sign In</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Upload Modal -->
+    <div id="upload-modal" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4 overflow-y-auto">
+        <div class="bg-dark-800 border border-dark-600 rounded-2xl max-w-2xl w-full p-6 shadow-2xl relative my-8">
+            <div class="flex justify-between items-center mb-5">
+                <div class="flex items-center space-x-3">
+                    <div class="bg-red-600/20 text-red-500 p-2.5 rounded-xl">
+                        <i class="fa-solid fa-cloud-arrow-up text-lg"></i>
+                    </div>
+                    <h3 class="text-xl font-bold">Upload Video Studio</h3>
+                </div>
+                <button onclick="closeUploadModal()" class="text-gray-400 hover:text-white p-2 rounded-lg hover:bg-dark-700 transition">
+                    <i class="fa-solid fa-xmark text-lg"></i>
+                </button>
+            </div>
+
+            <form id="upload-form" class="space-y-4">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div class="border-2 border-dashed border-dark-600 hover:border-red-500 rounded-xl p-5 text-center cursor-pointer transition bg-dark-900/50 relative">
+                        <input type="file" id="video-file" accept="video/*" class="absolute inset-0 opacity-0 cursor-pointer w-full h-full" required onchange="handleFileSelected(this)">
+                        <div id="drop-prompt" class="space-y-1">
+                            <i class="fa-solid fa-film text-2xl text-red-500 mb-1"></i>
+                            <h4 class="font-bold text-sm">Select Video File *</h4>
+                            <p class="text-[11px] text-gray-400">MP4, WebM, MOV up to 500MB</p>
+                        </div>
+                        <div id="file-selected-info" class="hidden space-y-1">
+                            <i class="fa-solid fa-circle-check text-green-500 text-2xl"></i>
+                            <p id="file-name-display" class="font-bold text-xs text-green-400 truncate"></p>
+                        </div>
+                    </div>
+
+                    <div class="border-2 border-dashed border-dark-600 hover:border-blue-500 rounded-xl p-5 text-center cursor-pointer transition bg-dark-900/50 relative">
+                        <input type="file" id="thumbnail-file" accept="image/*" class="absolute inset-0 opacity-0 cursor-pointer w-full h-full" onchange="handleThumbSelected(this)">
+                        <div id="thumb-prompt" class="space-y-1">
+                            <i class="fa-solid fa-image text-2xl text-blue-400 mb-1"></i>
+                            <h4 class="font-bold text-sm">Custom Thumbnail</h4>
+                            <p class="text-[11px] text-gray-400">Optional JPG, PNG, WebP (16:9)</p>
+                        </div>
+                        <div id="thumb-selected-info" class="hidden space-y-1">
+                            <i class="fa-solid fa-circle-check text-blue-400 text-2xl"></i>
+                            <p id="thumb-name-display" class="font-bold text-xs text-blue-300 truncate"></p>
+                        </div>
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold text-gray-400 uppercase tracking-wider mb-1">Video Title *</label>
+                    <input type="text" id="video-title" placeholder="Give your video a catchy title..." required class="w-full bg-dark-900 border border-dark-600 rounded-xl px-4 py-2 text-sm focus:outline-none focus:border-red-500 text-white">
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-gray-400 uppercase tracking-wider mb-1">Category</label>
+                        <select id="video-category" class="w-full bg-dark-900 border border-dark-600 rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-red-500 text-white">
+                            <option value="Gaming">Gaming</option>
+                            <option value="Tech">Tech</option>
+                            <option value="Vlogs">Vlogs</option>
+                            <option value="Education">Education</option>
+                            <option value="Music">Music</option>
+                            <option value="Entertainment">Entertainment</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-gray-400 uppercase tracking-wider mb-1">Visibility</label>
+                        <select id="video-visibility" class="w-full bg-dark-900 border border-dark-600 rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-red-500 text-white">
+                            <option value="public">Public</option>
+                            <option value="unlisted">Unlisted (Link only)</option>
+                            <option value="private">Private (Only me)</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-gray-400 uppercase tracking-wider mb-1">Tags</label>
+                        <input type="text" id="video-tags" placeholder="gaming, tutorial" class="w-full bg-dark-900 border border-dark-600 rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-red-500 text-white">
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-gray-400 uppercase tracking-wider mb-1">Description</label>
+                        <textarea id="video-desc" rows="3" placeholder="Tell viewers about your video..." class="w-full bg-dark-900 border border-dark-600 rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-red-500 text-white"></textarea>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-gray-400 uppercase tracking-wider mb-1">Chapters (one per line)</label>
+                        <textarea id="video-chapters" rows="3" placeholder="00:00 Intro&#10;01:15 Setup&#10;04:30 Demo" class="w-full bg-dark-900 border border-dark-600 rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-red-500 text-white font-mono text-xs"></textarea>
+                    </div>
+                </div>
+
+                <div id="progress-container" class="hidden space-y-2 bg-dark-900 p-4 rounded-xl border border-dark-600">
+                    <div class="flex justify-between text-xs font-medium text-gray-300">
+                        <span id="progress-status-text">Uploading video...</span>
+                        <span id="progress-percent">0%</span>
+                    </div>
+                    <div class="w-full bg-dark-700 rounded-full h-2 overflow-hidden">
+                        <div id="progress-bar" class="bg-red-600 h-full rounded-full transition-all duration-200" style="width: 0%"></div>
+                    </div>
+                </div>
+
+                <div class="flex justify-end space-x-3 pt-2">
+                    <button type="button" onclick="closeUploadModal()" class="bg-dark-700 hover:bg-dark-600 text-gray-300 px-5 py-2 rounded-xl font-medium text-sm">Cancel</button>
+                    <button type="submit" id="submit-upload-btn" class="bg-red-600 hover:bg-red-700 text-white px-6 py-2 rounded-xl font-bold text-sm shadow-lg transition">Publish Video</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Edit Video Modal -->
+    <div id="edit-video-modal" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4 overflow-y-auto">
+        <div class="bg-dark-800 border border-dark-600 rounded-2xl max-w-lg w-full p-6 shadow-2xl space-y-4">
+            <div class="flex justify-between items-center">
+                <h3 class="text-lg font-bold text-white">Edit Video Details</h3>
+                <button onclick="closeEditVideoModal()" class="text-gray-400 hover:text-white p-1.5 rounded-lg hover:bg-dark-700"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <form id="edit-video-form" class="space-y-3">
+                <input type="hidden" id="edit-video-id">
+                <div>
+                    <label class="block text-xs font-semibold text-gray-400 uppercase mb-1">Title</label>
+                    <input type="text" id="edit-video-title" required class="w-full bg-dark-900 border border-dark-600 rounded-xl px-3 py-2 text-sm text-white">
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-gray-400 uppercase mb-1">Category</label>
+                        <select id="edit-video-category" class="w-full bg-dark-900 border border-dark-600 rounded-xl px-3 py-2 text-sm text-white">
+                            <option value="Gaming">Gaming</option>
+                            <option value="Tech">Tech</option>
+                            <option value="Vlogs">Vlogs</option>
+                            <option value="Education">Education</option>
+                            <option value="Music">Music</option>
+                            <option value="Entertainment">Entertainment</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-gray-400 uppercase mb-1">Visibility</label>
+                        <select id="edit-video-visibility" class="w-full bg-dark-900 border border-dark-600 rounded-xl px-3 py-2 text-sm text-white">
+                            <option value="public">Public</option>
+                            <option value="unlisted">Unlisted</option>
+                            <option value="private">Private</option>
+                        </select>
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-gray-400 uppercase mb-1">Tags</label>
+                    <input type="text" id="edit-video-tags" class="w-full bg-dark-900 border border-dark-600 rounded-xl px-3 py-2 text-sm text-white">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-gray-400 uppercase mb-1">Description</label>
+                    <textarea id="edit-video-desc" rows="2" class="w-full bg-dark-900 border border-dark-600 rounded-xl px-3 py-2 text-sm text-white"></textarea>
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-gray-400 uppercase mb-1">Chapters (MM:SS Title)</label>
+                    <textarea id="edit-video-chapters" rows="3" class="w-full bg-dark-900 border border-dark-600 rounded-xl px-3 py-2 text-xs font-mono text-white"></textarea>
+                </div>
+                <div class="flex justify-end space-x-2 pt-2">
+                    <button type="button" onclick="closeEditVideoModal()" class="bg-dark-700 hover:bg-dark-600 text-gray-300 px-4 py-2 rounded-xl text-sm">Cancel</button>
+                    <button type="submit" class="bg-red-600 hover:bg-red-700 text-white px-5 py-2 rounded-xl text-sm font-bold">Save Changes</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Save to Playlist Modal -->
+    <div id="playlist-modal" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-dark-800 border border-dark-600 rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-4">
+            <div class="flex justify-between items-center">
+                <h3 class="text-lg font-bold text-white">Save to Playlist</h3>
+                <button onclick="closePlaylistModal()" class="text-gray-400 hover:text-white p-1.5 rounded-lg hover:bg-dark-700"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div id="playlist-modal-list" class="space-y-2 max-h-56 overflow-y-auto"></div>
+            <form id="quick-playlist-form" class="pt-3 border-t border-dark-700 flex space-x-2">
+                <input type="text" id="quick-playlist-name" placeholder="New playlist title..." required class="flex-1 bg-dark-900 border border-dark-600 rounded-xl px-3 py-2 text-xs text-white">
+                <button type="submit" class="bg-red-600 hover:bg-red-700 text-white px-4 py-2 rounded-xl text-xs font-bold">Create</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Report Modal -->
+    <div id="report-modal" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-dark-800 border border-dark-600 rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-4">
+            <div class="flex justify-between items-center">
+                <h3 class="text-lg font-bold text-white">Report Content</h3>
+                <button onclick="closeReportModal()" class="text-gray-400 hover:text-white p-1.5 rounded-lg hover:bg-dark-700"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <form id="report-form" class="space-y-3">
+                <input type="hidden" id="report-target-type">
+                <input type="hidden" id="report-target-id">
+                <div>
+                    <label class="block text-xs font-semibold text-gray-400 uppercase mb-1">Reason</label>
+                    <select id="report-reason" class="w-full bg-dark-900 border border-dark-600 rounded-xl px-3 py-2 text-sm text-white">
+                        <option value="Spam or misleading">Spam or misleading</option>
+                        <option value="Harassment or hate speech">Harassment or hate speech</option>
+                        <option value="Copyright violation">Copyright violation</option>
+                        <option value="Inappropriate content">Inappropriate content</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-gray-400 uppercase mb-1">Additional Details</label>
+                    <textarea id="report-details" rows="2" placeholder="Optional context..." class="w-full bg-dark-900 border border-dark-600 rounded-xl px-3 py-2 text-sm text-white"></textarea>
+                </div>
+                <div class="flex justify-end space-x-2 pt-2">
+                    <button type="button" onclick="closeReportModal()" class="bg-dark-700 hover:bg-dark-600 text-gray-300 px-4 py-2 rounded-xl text-sm">Cancel</button>
+                    <button type="submit" class="bg-red-600 hover:bg-red-700 text-white px-5 py-2 rounded-xl text-sm font-bold">Submit Report</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Firebase App & Logic -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import {
+            getAuth,
+            setPersistence,
+            browserLocalPersistence,
+            browserSessionPersistence,
+            inMemoryPersistence,
+            createUserWithEmailAndPassword,
+            signInWithEmailAndPassword,
+            updateProfile,
+            updatePassword,
+            EmailAuthProvider,
+            reauthenticateWithCredential,
+            signOut,
+            onAuthStateChanged,
+            signInAnonymously,
+            signInWithCustomToken
+        } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import {
+            getFirestore,
+            collection,
+            addDoc,
+            getDocs,
+            doc,
+            getDoc,
+            updateDoc,
+            setDoc,
+            deleteDoc,
+            serverTimestamp,
+            arrayUnion,
+            arrayRemove,
+            increment
+        } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+        import { getStorage, ref, uploadBytesResumable, getDownloadURL, deleteObject } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-storage.js";
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyB_rZQ0-PTcw2u--0AjybYOBtWnoh2XxDk",
+            authDomain: "counter-ea7c8.firebaseapp.com",
+            projectId: "counter-ea7c8",
+            storageBucket: "counter-ea7c8.firebasestorage.app",
+            messagingSenderId: "976604631332",
+            appId: "1:976604631332:web:fc0929d3231ac63a67a3b1"
+        };
+
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'ministream-default-app';
+        const COLLECTION_PREFIX = "ministream_";
+        const INTERNAL_DOMAIN = "users.ministream.local";
+
+        const app = initializeApp(firebaseConfig);
+        const db = getFirestore(app);
+        const storage = getStorage(app);
+        const auth = getAuth(app);
+
+        const VIDEO_COLLECTION = `${COLLECTION_PREFIX}videos`;
+        const REPORT_COLLECTION = `${COLLECTION_PREFIX}reports`;
+        const STORAGE_FOLDER = `${COLLECTION_PREFIX}user_videos/`;
+        const THUMB_FOLDER = `${COLLECTION_PREFIX}video_thumbnails/`;
+
+        let currentUser = null;
+        let authInitialized = false;
+        let userProfileData = {
+            likedIds: [],
+            dislikedIds: [],
+            historyIds: [],
+            subscriptions: [],
+            bio: '',
+            bannerURL: '',
+            subscriberCount: 0
+        };
+        let userPlaylists = [];
+        let userNotifications = [];
+        let authMode = 'login';
+        let allVideos = [];
+        let currentView = 'home';
+        let currentCategory = 'All';
+        let currentSortBy = 'newest';
+        let currentSearchQuery = '';
+        let profileTargetUserId = null;
+        let selectedPlaylistVideoId = null;
+        let autoplayNext = true;
+        let confirmResolver = null;
+
+        function escapeHtml(str) {
+            if (str === null || str === undefined) return '';
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
+        function sanitizeUrl(url, fallback = '') {
+            if (!url || typeof url !== 'string') return fallback;
+            const trimmed = url.trim();
+            if (/^https?:\/\//i.test(trimmed)) return trimmed;
+            return fallback;
+        }
+
+        function usernameToSyntheticEmail(username) {
+            return `${username.trim().toLowerCase()}@${INTERNAL_DOMAIN}`;
+        }
+
+        function getUserDisplayName(user) {
+            if (!user) return "Guest";
+            if (user.displayName) return user.displayName;
+            if (user.email && user.email.endsWith(`@${INTERNAL_DOMAIN}`)) return user.email.split('@')[0];
+            return "User";
+        }
+
+        function parseChapters(rawText) {
+            if (!rawText) return [];
+            return rawText
+                .split('\n')
+                .map(line => line.trim())
+                .filter(Boolean)
+                .map(line => {
+                    const match = line.match(/^(\d{1,2}:)?(\d{1,2}):(\d{2})\s+(.+)$/);
+                    if (!match) return null;
+                    const hrs = match[1] ? parseInt(match[1].replace(':', ''), 10) : 0;
+                    const mins = parseInt(match[2], 10);
+                    const secs = parseInt(match[3], 10);
+                    return {
+                        label: `${match[1] || ''}${match[2]}:${match[3]}`,
+                        seconds: hrs * 3600 + mins * 60 + secs,
+                        title: match[4].trim()
+                    };
+                })
+                .filter(Boolean);
+        }
+
+        function formatChaptersText(chapters) {
+            if (!Array.isArray(chapters)) return '';
+            return chapters.map(c => `${c.label} ${c.title}`).join('\n');
+        }
+
+        function isSignedInUser() {
+            return Boolean(currentUser && !currentUser.isAnonymous);
+        }
+
+        function getUserDocRef(uid) {
+            return doc(db, 'artifacts', appId, 'users', uid, 'profile', 'data');
+        }
+
+        // Custom Confirmation Modal
+        function askConfirm(title, message) {
+            return new Promise((resolve) => {
+                confirmResolver = resolve;
+                document.getElementById('confirm-modal-title').textContent = title;
+                document.getElementById('confirm-modal-message').textContent = message;
+                document.getElementById('confirm-modal').classList.remove('hidden');
+            });
+        }
+
+        window.closeConfirmModal = function(result) {
+            document.getElementById('confirm-modal').classList.add('hidden');
+            if (confirmResolver) {
+                const r = confirmResolver;
+                confirmResolver = null;
+                r(Boolean(result));
+            }
+        };
+
+        // Toast Helper
+        window.showToast = function(message, type = 'success') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            toast.className = `pointer-events-auto px-4 py-3 rounded-xl shadow-xl border text-sm font-medium flex items-center space-x-3 transition transform translate-y-2 opacity-0 ${
+                type === 'success' ? 'bg-dark-800 border-green-500/50 text-green-400' : 'bg-dark-800 border-red-500/50 text-red-400'
+            }`;
+            toast.innerHTML = `<i class="fa-solid ${type === 'success' ? 'fa-circle-check text-green-500' : 'fa-triangle-exclamation text-red-500'}"></i><span>${escapeHtml(message)}</span>`;
+            container.appendChild(toast);
+            setTimeout(() => toast.classList.remove('translate-y-2', 'opacity-0'), 10);
+            setTimeout(() => {
+                toast.classList.add('translate-y-2', 'opacity-0');
+                setTimeout(() => toast.remove(), 300);
+            }, 3500);
+        };
+
+        // Persistence setup for login across refreshes
+        async function configureAuthPersistence() {
+            try {
+                await setPersistence(auth, browserLocalPersistence);
+            } catch (e1) {
+                try {
+                    await setPersistence(auth, browserSessionPersistence);
+                } catch (e2) {
+                    await setPersistence(auth, inMemoryPersistence).catch(() => {});
+                }
+            }
+        }
+
+        // Sync User Cloud State
+        async function loadUserCloudState() {
+            if (!isSignedInUser()) {
+                userProfileData = {
+                    likedIds: JSON.parse(localStorage.getItem('ministream_liked_ids') || '[]'),
+                    dislikedIds: JSON.parse(localStorage.getItem('ministream_disliked_ids') || '[]'),
+                    historyIds: JSON.parse(localStorage.getItem('ministream_history_ids') || '[]'),
+                    subscriptions: JSON.parse(localStorage.getItem('ministream_subscriptions') || '[]'),
+                    bio: '',
+                    bannerURL: '',
+                    subscriberCount: 0
+                };
+                userPlaylists = [];
+                userNotifications = [];
+                renderNotificationsUI();
+                return;
+            }
+
+            try {
+                const snap = await getDoc(getUserDocRef(currentUser.uid));
+                const data = snap.exists() ? snap.data() : {};
+                userProfileData = {
+                    likedIds: data.likedIds || [],
+                    dislikedIds: data.dislikedIds || [],
+                    historyIds: data.historyIds || [],
+                    subscriptions: data.subscriptions || [],
+                    bio: data.bio || '',
+                    bannerURL: sanitizeUrl(data.bannerURL || ''),
+                    subscriberCount: Math.max(0, Number(data.subscriberCount || 0))
+                };
+
+                const plSnap = await getDocs(collection(db, 'artifacts', appId, 'users', currentUser.uid, 'playlists'));
+                userPlaylists = [];
+                plSnap.forEach(d => userPlaylists.push({ id: d.id, ...d.data() }));
+
+                const notifSnap = await getDocs(collection(db, 'artifacts', appId, 'users', currentUser.uid, 'notifications'));
+                userNotifications = [];
+                notifSnap.forEach(d => userNotifications.push({ id: d.id, ...d.data() }));
+                userNotifications.sort((a, b) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0));
+                renderNotificationsUI();
+            } catch (e) {
+                console.error("Error loading user cloud state:", e);
+            }
+        }
+
+        function renderNotificationsUI() {
+            const badge = document.getElementById('notif-badge');
+            const list = document.getElementById('notif-list');
+            const unread = userNotifications.filter(n => !n.read).length;
+
+            if (unread > 0) {
+                badge.textContent = unread > 9 ? '9+' : unread;
+                badge.classList.remove('hidden');
+            } else {
+                badge.classList.add('hidden');
+            }
+
+            if (userNotifications.length === 0) {
+                list.innerHTML = `<div class="p-4 text-center text-gray-500">No notifications yet.</div>`;
+                return;
+            }
+
+            list.innerHTML = userNotifications.slice(0, 15).map(n => `
+                <div onclick="openNotification('${n.id}', '${escapeHtml(n.videoId || '')}')" class="p-3 hover:bg-dark-700 cursor-pointer flex items-start space-x-2.5 ${n.read ? 'opacity-60' : 'bg-dark-700/40'}">
+                    <i class="fa-solid fa-video text-red-500 mt-0.5"></i>
+                    <div class="flex-1 min-w-0">
+                        <p class="text-gray-200 leading-snug">${escapeHtml(n.message)}</p>
+                        <p class="text-[10px] text-gray-400 mt-0.5">${n.read ? 'Read' : 'New upload'}</p>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        window.toggleNotificationsDropdown = function() {
+            document.getElementById('notif-dropdown').classList.toggle('hidden');
+        };
+
+        window.openNotification = async function(notifId, videoId) {
+            document.getElementById('notif-dropdown').classList.add('hidden');
+            if (isSignedInUser()) {
+                await updateDoc(doc(db, 'artifacts', appId, 'users', currentUser.uid, 'notifications', notifId), { read: true }).catch(() => {});
+                const target = userNotifications.find(n => n.id === notifId);
+                if (target) target.read = true;
+                renderNotificationsUI();
+            }
+            if (videoId) openWatchPage(videoId);
+        };
+
+        window.markAllNotificationsRead = async function() {
+            if (!isSignedInUser()) return;
+            for (const n of userNotifications.filter(item => !item.read)) {
+                n.read = true;
+                updateDoc(doc(db, 'artifacts', appId, 'users', currentUser.uid, 'notifications', n.id), { read: true }).catch(() => {});
+            }
+            renderNotificationsUI();
+        };
+
+        // Auth Modal Controls
+        window.openAuthModal = function(mode = 'login') {
+            setAuthMode(mode);
+            document.getElementById('auth-modal').classList.remove('hidden');
+        };
+
+        window.closeAuthModal = function() {
+            document.getElementById('auth-modal').classList.add('hidden');
+            document.getElementById('auth-form').reset();
+        };
+
+        window.setAuthMode = function(mode) {
+            authMode = mode;
+            const isRegister = mode === 'register';
+            document.getElementById('auth-modal-title').textContent = isRegister ? 'Create Account' : 'Sign In';
+            document.getElementById('auth-modal-subtitle').textContent = isRegister
+                ? 'Choose a username and password to join MiniStream'
+                : 'Enter your username and password';
+            document.getElementById('auth-submit-btn').textContent = isRegister ? 'Create Account' : 'Sign In';
+            document.getElementById('confirm-password-group').classList.toggle('hidden', !isRegister);
+            document.getElementById('auth-password-confirm').required = isRegister;
+
+            document.getElementById('tab-register').className = isRegister
+                ? 'py-2 rounded-lg text-xs font-bold bg-red-600 text-white transition'
+                : 'py-2 rounded-lg text-xs font-bold text-gray-400 hover:text-white transition';
+            document.getElementById('tab-login').className = !isRegister
+                ? 'py-2 rounded-lg text-xs font-bold bg-red-600 text-white transition'
+                : 'py-2 rounded-lg text-xs font-bold text-gray-400 hover:text-white transition';
+        };
+
+        document.getElementById('auth-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const rawUsername = document.getElementById('auth-username').value.trim();
+            const password = document.getElementById('auth-password').value;
+            const confirmPassword = document.getElementById('auth-password-confirm').value;
+
+            if (!/^[a-zA-Z0-9_]{3,24}$/.test(rawUsername)) {
+                showToast("Username must be 3-24 characters (letters, numbers, underscores).", "error");
+                return;
+            }
+
+            const email = usernameToSyntheticEmail(rawUsername);
+            const submitBtn = document.getElementById('auth-submit-btn');
+            submitBtn.disabled = true;
+
+            try {
+                await configureAuthPersistence();
+                if (authMode === 'register') {
+                    if (password !== confirmPassword) {
+                        showToast("Passwords do not match.", "error");
+                        submitBtn.disabled = false;
+                        return;
+                    }
+                    const cred = await createUserWithEmailAndPassword(auth, email, password);
+                    const avatar = `https://placehold.co/100x100/ef4444/ffffff?text=${encodeURIComponent(rawUsername[0].toUpperCase())}`;
+                    await updateProfile(cred.user, { displayName: rawUsername, photoURL: avatar });
+                    await setDoc(getUserDocRef(cred.user.uid), {
+                        username: rawUsername.toLowerCase(),
+                        displayName: rawUsername,
+                        photoURL: avatar,
+                        bio: '',
+                        bannerURL: '',
+                        subscriberCount: 0,
+                        subscribers: [],
+                        subscriptions: [],
+                        likedIds: [],
+                        dislikedIds: [],
+                        historyIds: [],
+                        createdAt: serverTimestamp(),
+                        lastLogin: serverTimestamp()
+                    }, { merge: true });
+                    showToast(`Account created for @${rawUsername}!`);
+                } else {
+                    const cred = await signInWithEmailAndPassword(auth, email, password);
+                    if (!cred.user.displayName) {
+                        await updateProfile(cred.user, { displayName: rawUsername });
+                    }
+                    showToast(`Welcome back, ${getUserDisplayName(cred.user)}!`);
+                }
+                closeAuthModal();
+            } catch (error) {
+                let msg = "Authentication failed.";
+                if (error.code === 'auth/email-already-in-use') msg = "That username is already taken.";
+                else if (['auth/invalid-credential', 'auth/user-not-found', 'auth/wrong-password'].includes(error.code)) {
+                    msg = "Invalid username or password.";
+                }
+                showToast(msg, "error");
+            } finally {
+                submitBtn.disabled = false;
+            }
+        });
+
+        window.logoutUser = async function() {
+            try {
+                await signOut(auth);
+                await signInAnonymously(auth);
+                showToast("Signed out successfully.");
+            } catch (error) {
+                showToast("Sign out failed.", "error");
+            }
+        };
+
+        onAuthStateChanged(auth, async (user) => {
+            currentUser = user;
+            if (!user && !authInitialized) {
+                authInitialized = true;
+                try {
+                    if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                        await signInWithCustomToken(auth, __initial_auth_token);
+                    } else {
+                        await signInAnonymously(auth);
+                    }
+                    return;
+                } catch (err) {
+                    console.error("Anonymous fallback error:", err);
+                }
+            }
+            authInitialized = true;
+            updateAuthNavbarUI();
+            if (isSignedInUser()) {
+                const displayName = getUserDisplayName(user);
+                await setDoc(getUserDocRef(user.uid), {
+                    displayName,
+                    photoURL: sanitizeUrl(user.photoURL, `https://placehold.co/100x100/ef4444/ffffff?text=${encodeURIComponent(displayName[0].toUpperCase())}`),
+                    lastLogin: serverTimestamp()
+                }, { merge: true }).catch(() => {});
+            }
+            await loadUserCloudState();
+            await loadVideosFromFirestore();
+        });
+
+        configureAuthPersistence();
+
+        function updateAuthNavbarUI() {
+            const authContainer = document.getElementById('auth-container');
+            if (isSignedInUser()) {
+                const displayName = getUserDisplayName(currentUser);
+                const photo = sanitizeUrl(currentUser.photoURL, `https://placehold.co/40x40/ef4444/ffffff?text=${encodeURIComponent(displayName[0].toUpperCase())}`);
+                authContainer.innerHTML = `
+                    <div class="relative group">
+                        <button class="flex items-center space-x-2 bg-dark-800 hover:bg-dark-700 border border-dark-600 px-3 py-1.5 rounded-full transition">
+                            <img src="${escapeHtml(photo)}" alt="Avatar" class="w-7 h-7 rounded-full object-cover">
+                            <span class="text-xs font-bold text-white max-w-[110px] truncate hidden sm:inline">${escapeHtml(displayName)}</span>
+                            <i class="fa-solid fa-chevron-down text-[10px] text-gray-400"></i>
+                        </button>
+                        <div class="absolute right-0 mt-2 w-52 bg-dark-800 border border-dark-600 rounded-2xl shadow-2xl py-2 hidden group-hover:block z-50">
+                            <div class="px-4 py-2 border-b border-dark-700">
+                                <p class="text-xs font-bold text-white truncate">${escapeHtml(displayName)}</p>
+                                <p class="text-[10px] text-gray-400 truncate">Creator Account</p>
+                            </div>
+                            <button onclick="viewCreatorProfile('${currentUser.uid}')" class="w-full text-left px-4 py-2 text-xs text-gray-300 hover:bg-dark-700 hover:text-white flex items-center space-x-2">
+                                <i class="fa-solid fa-user text-red-500 w-4"></i>
+                                <span>My Channel</span>
+                            </button>
+                            <button onclick="switchView('my-videos')" class="w-full text-left px-4 py-2 text-xs text-gray-300 hover:bg-dark-700 hover:text-white flex items-center space-x-2">
+                                <i class="fa-solid fa-sliders text-purple-400 w-4"></i>
+                                <span>Creator Studio</span>
+                            </button>
+                            <button onclick="switchView('settings')" class="w-full text-left px-4 py-2 text-xs text-gray-300 hover:bg-dark-700 hover:text-white flex items-center space-x-2">
+                                <i class="fa-solid fa-gear text-gray-400 w-4"></i>
+                                <span>Account Settings</span>
+                            </button>
+                            <button onclick="logoutUser()" class="w-full text-left px-4 py-2 text-xs text-red-400 hover:bg-dark-700 hover:text-red-300 flex items-center space-x-2 border-t border-dark-700 mt-1 pt-2">
+                                <i class="fa-solid fa-right-from-bracket w-4"></i>
+                                <span>Sign Out</span>
+                            </button>
+                        </div>
+                    </div>
+                `;
+            } else {
+                authContainer.innerHTML = `
+                    <div class="flex items-center space-x-2">
+                        <button onclick="openAuthModal('login')" class="bg-dark-700 hover:bg-dark-600 text-white border border-dark-600 px-3.5 py-2 rounded-full font-semibold text-xs sm:text-sm transition">Sign In</button>
+                        <button onclick="openAuthModal('register')" class="bg-white hover:bg-gray-200 text-dark-900 px-3.5 py-2 rounded-full font-bold text-xs sm:text-sm transition shadow-md">Sign Up</button>
+                    </div>
+                `;
+            }
+        }
+
+        // Load Videos
+        window.loadVideosFromFirestore = async function() {
+            try {
+                const querySnapshot = await getDocs(collection(db, VIDEO_COLLECTION));
+                allVideos = [];
+                querySnapshot.forEach((docSnap) => {
+                    allVideos.push({ id: docSnap.id, ...docSnap.data() });
+                });
+                allVideos.sort((a, b) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0));
+                handleRouteChange();
+            } catch (error) {
+                console.error("Error loading videos:", error);
+            }
+        };
+
+        // Routing
+        window.addEventListener('hashchange', handleRouteChange);
+
+        function handleRouteChange() {
+            const hash = window.location.hash;
+            if (hash.startsWith('#watch?id=')) {
+                renderWatchView(hash.replace('#watch?id=', ''));
+            } else if (hash.startsWith('#channel=')) {
+                currentView = 'channel';
+                profileTargetUserId = hash.replace('#channel=', '');
+                renderFeedView();
+            } else if (hash === '#settings') {
+                currentView = 'settings';
+                renderSettingsView();
+            } else if (hash === '#playlists') {
+                currentView = 'playlists';
+                renderPlaylistsView();
+            } else {
+                if (hash === '#trending') currentView = 'trending';
+                else if (hash === '#subscriptions') currentView = 'subscriptions';
+                else if (hash === '#history') currentView = 'history';
+                else if (hash === '#liked') currentView = 'liked';
+                else if (hash === '#studio') currentView = 'my-videos';
+                else currentView = 'home';
+
+                profileTargetUserId = null;
+                renderFeedView();
+            }
+            highlightSidebarNav();
+        }
+
+        function highlightSidebarNav() {
+            document.querySelectorAll('aside button').forEach(btn => btn.classList.remove('bg-dark-700', 'text-white'));
+            const activeBtn = document.getElementById(`nav-${currentView}`);
+            if (activeBtn) activeBtn.classList.add('bg-dark-700', 'text-white');
+        }
+
+        window.switchView = function(view) {
+            currentView = view;
+            currentCategory = 'All';
+            profileTargetUserId = null;
+            const map = {
+                'home': '#home',
+                'trending': '#trending',
+                'subscriptions': '#subscriptions',
+                'history': '#history',
+                'liked': '#liked',
+                'playlists': '#playlists',
+                'my-videos': '#studio',
+                'settings': '#settings'
+            };
+            window.location.hash = map[view] || '#home';
+        };
+
+        window.navigateToHome = () => window.location.hash = '#home';
+        window.viewCreatorProfile = (uploaderId) => { if (uploaderId) window.location.hash = '#channel=' + uploaderId; };
+        window.openWatchPage = (videoId) => window.location.hash = '#watch?id=' + videoId;
+        window.toggleSidebar = () => document.getElementById('sidebar').classList.toggle('hidden');
+        window.filterCategory = (cat) => { currentCategory = cat; renderFeedView(); };
+        window.changeSortOrder = (sort) => { currentSortBy = sort; renderFeedCards(); };
+
+        window.handleSearch = function() {
+            const input = document.getElementById('search-input');
+            currentSearchQuery = input ? input.value.trim() : '';
+            if (window.location.hash.startsWith('#watch')) {
+                window.location.hash = '#home';
+            } else {
+                renderFeedView();
+            }
+        };
+
+        window.clearSearch = function() {
+            currentSearchQuery = '';
+            const input = document.getElementById('search-input');
+            if (input) input.value = '';
+            renderFeedView();
+        };
+
+        // Feed, Channel, & Creator Studio View
+        async function renderFeedView() {
+            const appView = document.getElementById('app-view');
+
+            const titles = {
+                home: ["Explore Videos", "Discover and stream community videos"],
+                trending: ["Trending Videos", "Most watched videos across MiniStream"],
+                subscriptions: ["Subscriptions Feed", "Latest uploads from channels you follow"],
+                history: ["Watch History", "Cloud-synced history of videos you've watched"],
+                liked: ["Liked Videos", "Videos you've liked across your account"],
+                'my-videos': ["Creator Studio", "Manage visibility, edit metadata, and track performance"],
+                channel: ["Creator Channel", "Published videos from this creator"]
+            };
+
+            const [headerTitle, headerSubtitle] = titles[currentView] || titles.home;
+
+            let channelHeaderHtml = '';
+            if (currentView === 'channel' && profileTargetUserId) {
+                let cName = "Creator Channel";
+                let cPhoto = "https://placehold.co/100x100/3f3f3f/ffffff?text=C";
+                let cBio = "";
+                let cBanner = "";
+                let subCount = 0;
+
+                const sampleVid = allVideos.find(v => v.uploaderId === profileTargetUserId);
+                if (sampleVid) {
+                    cName = sampleVid.uploaderName;
+                    cPhoto = sanitizeUrl(sampleVid.uploaderPhoto, cPhoto);
+                }
+
+                try {
+                    const pSnap = await getDoc(getUserDocRef(profileTargetUserId));
+                    if (pSnap.exists()) {
+                        const pd = pSnap.data();
+                        cName = pd.displayName || cName;
+                        cPhoto = sanitizeUrl(pd.photoURL, cPhoto);
+                        cBio = pd.bio || "";
+                        cBanner = sanitizeUrl(pd.bannerURL || "");
+                        subCount = Math.max(0, Number(pd.subscriberCount || 0));
+                    }
+                } catch (e) {}
+
+                const vCount = allVideos.filter(v => v.uploaderId === profileTargetUserId && (v.visibility || 'public') === 'public').length;
+
+                channelHeaderHtml = `
+                    <div class="bg-dark-800 border border-dark-600 rounded-3xl overflow-hidden shadow-xl mb-6">
+                        ${cBanner ? `<div class="h-36 sm:h-48 w-full bg-cover bg-center" style="background-image:url('${escapeHtml(cBanner)}')"></div>` : `<div class="h-24 bg-gradient-to-r from-red-900/40 via-dark-700 to-dark-800"></div>`}
+                        <div class="p-6 flex flex-col sm:flex-row items-center space-y-4 sm:space-y-0 sm:space-x-6">
+                            <img src="${escapeHtml(cPhoto)}" alt="Channel" class="w-20 h-20 rounded-full object-cover border-2 border-red-500 shadow-md -mt-10 sm:mt-0 bg-dark-900">
+                            <div class="text-center sm:text-left flex-1">
+                                <h2 class="text-2xl font-bold text-white">${escapeHtml(cName)}</h2>
+                                ${cBio ? `<p class="text-xs text-gray-300 mt-1 max-w-2xl">${escapeHtml(cBio)}</p>` : ''}
+                                <div class="flex items-center justify-center sm:justify-start space-x-6 mt-3 text-xs text-gray-300">
+                                    <span><strong id="channel-sub-count" class="text-white">${subCount}</strong> Subscribers</span>
+                                    <span><strong class="text-white">${vCount}</strong> Public Videos</span>
+                                </div>
+                            </div>
+                            <div>
+                                <button id="channel-subscribe-btn" onclick="toggleChannelSubscribe('${escapeHtml(profileTargetUserId)}', false)" class="bg-red-600 hover:bg-red-700 text-white px-6 py-2.5 rounded-full font-bold text-sm shadow-lg transition">Subscribe</button>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }
+
+            let studioAnalyticsHtml = '';
+            if (currentView === 'my-videos' && isSignedInUser()) {
+                const myVids = allVideos.filter(v => v.uploaderId === currentUser.uid);
+                const totalViews = myVids.reduce((sum, v) => sum + (v.views || 0), 0);
+                const totalLikes = myVids.reduce((sum, v) => sum + (v.likes || 0), 0);
+                let creatorSubCount = Math.max(0, Number(userProfileData.subscriberCount || 0));
+                try {
+                    const freshSnap = await getDoc(getUserDocRef(currentUser.uid));
+                    if (freshSnap.exists()) {
+                        creatorSubCount = Math.max(0, Number(freshSnap.data().subscriberCount || 0));
+                        userProfileData.subscriberCount = creatorSubCount;
+                    }
+                } catch (_) {}
+
+                studioAnalyticsHtml = `
+                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-6">
+                        <div class="bg-dark-800 border border-dark-600 rounded-2xl p-4">
+                            <p class="text-[11px] uppercase text-gray-400 font-semibold">Total Videos</p>
+                            <p class="text-2xl font-bold text-white mt-1">${myVids.length}</p>
+                        </div>
+                        <div class="bg-dark-800 border border-dark-600 rounded-2xl p-4">
+                            <p class="text-[11px] uppercase text-gray-400 font-semibold">Total Views</p>
+                            <p class="text-2xl font-bold text-white mt-1">${totalViews}</p>
+                        </div>
+                        <div class="bg-dark-800 border border-dark-600 rounded-2xl p-4">
+                            <p class="text-[11px] uppercase text-gray-400 font-semibold">Total Likes</p>
+                            <p class="text-2xl font-bold text-green-400 mt-1">${totalLikes}</p>
+                        </div>
+                        <div class="bg-dark-800 border border-dark-600 rounded-2xl p-4">
+                            <p class="text-[11px] uppercase text-gray-400 font-semibold">Subscribers</p>
+                            <p class="text-2xl font-bold text-red-400 mt-1">${creatorSubCount}</p>
+                        </div>
+                    </div>
+                `;
+            }
+
+            appView.innerHTML = `
+                <div class="max-w-7xl mx-auto space-y-6">
+                    ${channelHeaderHtml}
+                    ${studioAnalyticsHtml}
+
+                    ${currentView === 'home' ? `
+                    <div class="flex flex-wrap items-center justify-between gap-3">
+                        <div class="flex items-center space-x-2 overflow-x-auto pb-1">
+                            ${['All', 'Gaming', 'Tech', 'Vlogs', 'Education', 'Music', 'Entertainment'].map(cat => `
+                                <button onclick="filterCategory('${cat}')" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap transition ${
+                                    currentCategory === cat ? 'bg-white text-dark-900 shadow-lg' : 'bg-dark-800 hover:bg-dark-700 text-gray-300 border border-dark-600'
+                                }">${cat}</button>
+                            `).join('')}
+                        </div>
+                        <select onchange="changeSortOrder(this.value)" class="bg-dark-800 border border-dark-600 rounded-xl px-3 py-2 text-xs font-semibold text-gray-200 focus:outline-none">
+                            <option value="newest" ${currentSortBy === 'newest' ? 'selected' : ''}>Sort: Newest</option>
+                            <option value="views" ${currentSortBy === 'views' ? 'selected' : ''}>Sort: Most Viewed</option>
+                            <option value="likes" ${currentSortBy === 'likes' ? 'selected' : ''}>Sort: Most Liked</option>
+                        </select>
+                    </div>
+                    ` : ''}
+
+                    ${currentView !== 'channel' ? `
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-2 border-b border-dark-600">
+                        <div>
+                            <h2 class="text-xl lg:text-2xl font-bold tracking-tight text-white">${headerTitle}</h2>
+                            <p class="text-xs text-gray-400">${headerSubtitle}</p>
+                        </div>
+                        <div class="flex items-center space-x-2">
+                            ${currentView === 'history' && userProfileData.historyIds.length > 0 ? `
+                                <button onclick="clearWatchHistory()" class="bg-dark-800 hover:bg-dark-700 border border-dark-600 text-xs text-red-400 px-3 py-1.5 rounded-xl font-semibold">Clear History</button>
+                            ` : ''}
+                            ${currentSearchQuery ? `
+                            <div class="flex items-center space-x-2 bg-dark-800 border border-dark-600 px-3 py-1.5 rounded-xl text-xs">
+                                <span class="text-gray-400">Search: <strong class="text-white">"${escapeHtml(currentSearchQuery)}"</strong></span>
+                                <button onclick="clearSearch()" class="text-red-400 hover:text-red-300 font-bold ml-2">&times; Clear</button>
+                            </div>
+                            ` : ''}
+                        </div>
+                    </div>
+                    ` : ''}
+
+                    <div id="video-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6"></div>
+                </div>
+            `;
+
+            if (currentView === 'channel') updateChannelSubscribeButtonState(profileTargetUserId);
+            renderFeedCards();
+        }
+
+        function renderFeedCards() {
+            const videoGrid = document.getElementById('video-grid');
+            if (!videoGrid) return;
+
+            let filtered = [...allVideos];
+
+            const isStudio = currentView === 'my-videos' && isSignedInUser();
+            if (!isStudio) {
+                filtered = filtered.filter(v => (v.visibility || 'public') === 'public' || (isSignedInUser() && v.uploaderId === currentUser.uid));
+            }
+
+            if (currentSearchQuery) {
+                const q = currentSearchQuery.toLowerCase();
+                filtered = filtered.filter(v =>
+                    (v.title && v.title.toLowerCase().includes(q)) ||
+                    (v.description && v.description.toLowerCase().includes(q)) ||
+                    (v.tags && v.tags.toLowerCase().includes(q)) ||
+                    (v.uploaderName && v.uploaderName.toLowerCase().includes(q))
+                );
+            }
+
+            if (currentView === 'home' && currentCategory !== 'All') {
+                filtered = filtered.filter(v => v.category === currentCategory);
+            }
+
+            if (currentView === 'trending' || (currentView === 'home' && currentSortBy === 'views')) {
+                filtered.sort((a, b) => (b.views || 0) - (a.views || 0));
+            } else if (currentView === 'home' && currentSortBy === 'likes') {
+                filtered.sort((a, b) => (b.likes || 0) - (a.likes || 0));
+            } else if (currentView === 'liked') {
+                filtered = filtered.filter(v => userProfileData.likedIds.includes(v.id));
+            } else if (currentView === 'history') {
+                filtered = userProfileData.historyIds.map(id => filtered.find(v => v.id === id)).filter(Boolean);
+            } else if (currentView === 'my-videos') {
+                filtered = isSignedInUser() ? filtered.filter(v => v.uploaderId === currentUser.uid) : [];
+            } else if (currentView === 'subscriptions') {
+                filtered = filtered.filter(v => userProfileData.subscriptions.includes(v.uploaderId));
+            } else if (currentView === 'channel' && profileTargetUserId) {
+                filtered = filtered.filter(v => v.uploaderId === profileTargetUserId);
+            }
+
+            if (filtered.length === 0) {
+                videoGrid.innerHTML = `
+                    <div class="col-span-full bg-dark-800/50 border border-dark-600 rounded-2xl p-12 text-center space-y-3">
+                        <i class="fa-solid fa-film text-4xl text-gray-600 mb-1"></i>
+                        <h3 class="font-bold text-lg text-white">No videos found</h3>
+                        <p class="text-xs text-gray-400">${currentView === 'my-videos' && !isSignedInUser() ? 'Please sign in to manage your videos in Creator Studio.' : 'Try adjusting your filters or upload a new video.'}</p>
+                    </div>
+                `;
+                return;
+            }
+
+            videoGrid.innerHTML = filtered.map(video => {
+                const vis = video.visibility || 'public';
+                const safeThumb = sanitizeUrl(video.thumbnailUrl);
+                const safeVid = sanitizeUrl(video.videoUrl);
+                const mediaPreview = safeThumb
+                    ? `<img src="${escapeHtml(safeThumb)}" alt="${escapeHtml(video.title)}" class="w-full h-full object-cover group-hover:scale-105 transition duration-300">`
+                    : `<video src="${escapeHtml(safeVid)}" class="w-full h-full object-cover group-hover:scale-105 transition duration-300" muted preload="metadata"></video>`;
+
+                return `
+                <div class="group bg-dark-800 border border-dark-600 rounded-2xl overflow-hidden hover:border-gray-500 transition shadow-lg flex flex-col">
+                    <div onclick="openWatchPage('${video.id}')" class="relative aspect-video bg-black cursor-pointer overflow-hidden">
+                        ${mediaPreview}
+                        <span class="absolute bottom-2 right-2 bg-black/80 text-white text-[10px] font-semibold px-2 py-0.5 rounded">${escapeHtml(video.category || 'General')}</span>
+                        ${vis !== 'public' ? `<span class="absolute top-2 left-2 bg-purple-600/90 text-white text-[10px] font-bold uppercase px-2 py-0.5 rounded">${escapeHtml(vis)}</span>` : ''}
+                    </div>
+                    <div class="p-4 flex-1 flex flex-col justify-between space-y-3">
+                        <div class="flex items-start justify-between gap-2">
+                            <div class="min-w-0">
+                                <h3 onclick="openWatchPage('${video.id}')" class="font-bold text-sm text-white line-clamp-2 cursor-pointer hover:text-red-400 transition">${escapeHtml(video.title)}</h3>
+                                <p onclick="viewCreatorProfile('${escapeHtml(video.uploaderId || '')}')" class="text-xs text-gray-400 hover:text-white cursor-pointer mt-1 truncate">${escapeHtml(video.uploaderName || 'Creator')}</p>
+                            </div>
+                            <button onclick="openPlaylistModal('${video.id}')" title="Save to playlist" class="text-gray-400 hover:text-white p-1.5 rounded-lg hover:bg-dark-700 transition">
+                                <i class="fa-solid fa-bookmark text-xs"></i>
+                            </button>
+                        </div>
+
+                        <div class="flex items-center justify-between text-[11px] text-gray-400 pt-2 border-t border-dark-700">
+                            <span>${Number(video.views || 0)} views &bull; ${Number(video.likes || 0)} likes</span>
+                            ${currentView === 'history' ? `<button onclick="removeFromHistory('${video.id}')" class="text-red-400 hover:underline">Remove</button>` : ''}
+                        </div>
+
+                        ${isStudio ? `
+                        <div class="flex items-center space-x-2 pt-2 border-t border-dark-700">
+                            <button onclick="openEditVideoModal('${video.id}')" class="flex-1 bg-dark-700 hover:bg-dark-600 text-white py-1.5 rounded-lg text-xs font-semibold transition">
+                                <i class="fa-solid fa-pen mr-1"></i> Edit
+                            </button>
+                            <button onclick="deleteCreatorVideo('${video.id}')" class="flex-1 bg-red-600/20 hover:bg-red-600 text-red-400 hover:text-white py-1.5 rounded-lg text-xs font-semibold transition">
+                                <i class="fa-solid fa-trash mr-1"></i> Delete
+                            </button>
+                        </div>
+                        ` : ''}
+                    </div>
+                </div>
+            `;
+            }).join('');
+        }
+
+        // Watch View
+        async function renderWatchView(videoId) {
+            const appView = document.getElementById('app-view');
+            let video = allVideos.find(v => v.id === videoId);
+
+            if (!video) {
+                const snap = await getDoc(doc(db, VIDEO_COLLECTION, videoId)).catch(() => null);
+                if (snap && snap.exists()) video = { id: snap.id, ...snap.data() };
+            }
+
+            if (!video) {
+                appView.innerHTML = `<div class="max-w-3xl mx-auto bg-dark-800 border border-dark-600 rounded-2xl p-10 text-center space-y-4"><h2 class="text-xl font-bold">Video not found</h2><button onclick="navigateToHome()" class="bg-red-600 text-white px-5 py-2 rounded-xl text-sm font-bold">Back to Home</button></div>`;
+                return;
+            }
+
+            if (video.visibility === 'private' && (!isSignedInUser() || currentUser.uid !== video.uploaderId)) {
+                appView.innerHTML = `<div class="max-w-3xl mx-auto bg-dark-800 border border-dark-600 rounded-2xl p-10 text-center space-y-4"><h2 class="text-xl font-bold">This video is private</h2><button onclick="navigateToHome()" class="bg-red-600 text-white px-5 py-2 rounded-xl text-sm font-bold">Back to Home</button></div>`;
+                return;
+            }
+
+            await recordWatchHistory(video.id);
+            const nextViews = (video.views || 0) + 1;
+            video.views = nextViews;
+            updateDoc(doc(db, VIDEO_COLLECTION, video.id), { views: nextViews }).catch(() => {});
+
+            const isLiked = userProfileData.likedIds.includes(video.id);
+            const isDisliked = userProfileData.dislikedIds.includes(video.id);
+            const isSub = userProfileData.subscriptions.includes(video.uploaderId);
+            const chapters = Array.isArray(video.chapters) ? video.chapters : [];
+            const reactions = video.reactions || { fire: 0, heart: 0, laugh: 0, clap: 0 };
+            const safeVid = sanitizeUrl(video.videoUrl);
+            const safeThumb = sanitizeUrl(video.thumbnailUrl);
+            const safeAvatar = sanitizeUrl(video.uploaderPhoto, 'https://placehold.co/48x48/3f3f3f/ffffff?text=C');
+
+            const videoTags = (video.tags || '').toLowerCase().split(',').map(t => t.trim()).filter(Boolean);
+            const recommended = allVideos
+                .filter(v => v.id !== video.id && (v.visibility || 'public') === 'public')
+                .map(v => {
+                    let score = 0;
+                    if (v.category === video.category) score += 3;
+                    if (v.uploaderId === video.uploaderId) score += 2;
+                    const tList = (v.tags || '').toLowerCase();
+                    videoTags.forEach(tag => { if (tList.includes(tag)) score += 1; });
+                    return { ...v, _score: score };
+                })
+                .sort((a, b) => b._score - a._score || (b.views || 0) - (a.views || 0))
+                .slice(0, 8);
+
+            const nextVideo = recommended[0] || null;
+
+            appView.innerHTML = `
+                <div class="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-3 gap-6">
+                    <div class="lg:col-span-2 space-y-5">
+                        <div class="aspect-video bg-black rounded-2xl overflow-hidden border border-dark-600 shadow-2xl">
+                            <video id="watch-player" src="${escapeHtml(safeVid)}" poster="${escapeHtml(safeThumb)}" controls autoplay class="w-full h-full"></video>
+                        </div>
+
+                        <div class="bg-dark-800 border border-dark-600 rounded-2xl p-5 space-y-4">
+                            <div class="flex flex-wrap items-start justify-between gap-2">
+                                <h1 class="text-xl lg:text-2xl font-bold text-white">${escapeHtml(video.title)}</h1>
+                                <span class="text-xs bg-dark-700 border border-dark-600 px-2.5 py-1 rounded-lg text-gray-300">${escapeHtml(video.category || 'General')}</span>
+                            </div>
+
+                            <div class="flex flex-wrap items-center justify-between gap-4 pb-4 border-b border-dark-700">
+                                <div class="flex items-center space-x-3">
+                                    <img onclick="viewCreatorProfile('${escapeHtml(video.uploaderId || '')}')" src="${escapeHtml(safeAvatar)}" class="w-11 h-11 rounded-full object-cover cursor-pointer">
+                                    <div>
+                                        <p onclick="viewCreatorProfile('${escapeHtml(video.uploaderId || '')}')" class="font-bold text-sm text-white hover:text-red-400 cursor-pointer">${escapeHtml(video.uploaderName || 'Creator')}</p>
+                                        <p class="text-xs text-gray-400">${nextViews} views</p>
+                                    </div>
+                                    <button id="watch-sub-btn" onclick="toggleChannelSubscribe('${escapeHtml(video.uploaderId || '')}', true)" class="ml-2 px-4 py-1.5 rounded-full text-xs font-bold transition ${
+                                        isSub ? 'bg-dark-700 text-white border border-dark-600' : 'bg-red-600 hover:bg-red-700 text-white'
+                                    }">${isSub ? 'Subscribed' : 'Subscribe'}</button>
+                                </div>
+
+                                <div class="flex flex-wrap items-center gap-2">
+                                    <div class="flex items-center bg-dark-700 rounded-full border border-dark-600 overflow-hidden">
+                                        <button id="like-btn" onclick="toggleVideoLike('${video.id}')" class="px-3.5 py-1.5 text-xs font-bold flex items-center space-x-1.5 transition ${isLiked ? 'bg-red-600 text-white' : 'text-gray-200 hover:bg-dark-600'}">
+                                            <i class="fa-solid fa-thumbs-up"></i>
+                                            <span id="like-count">${Number(video.likes || 0)}</span>
+                                        </button>
+                                        <button id="dislike-btn" onclick="toggleVideoDislike('${video.id}')" class="px-3.5 py-1.5 text-xs font-bold border-l border-dark-600 flex items-center space-x-1.5 transition ${isDisliked ? 'bg-blue-600 text-white' : 'text-gray-200 hover:bg-dark-600'}">
+                                            <i class="fa-solid fa-thumbs-down"></i>
+                                            <span id="dislike-count">${Number(video.dislikes || 0)}</span>
+                                        </button>
+                                    </div>
+
+                                    <button onclick="openPlaylistModal('${video.id}')" class="bg-dark-700 hover:bg-dark-600 border border-dark-600 text-gray-200 px-3.5 py-1.5 rounded-full text-xs font-bold transition">
+                                        <i class="fa-solid fa-plus mr-1"></i> Save
+                                    </button>
+                                    <button onclick="shareVideoLink('${video.id}')" class="bg-dark-700 hover:bg-dark-600 border border-dark-600 text-gray-200 px-3.5 py-1.5 rounded-full text-xs font-bold transition">
+                                        <i class="fa-solid fa-share mr-1"></i> Share
+                                    </button>
+                                    <button onclick="openReportModal('video', '${video.id}')" class="bg-dark-700 hover:bg-dark-600 border border-dark-600 text-gray-400 hover:text-red-400 px-3 py-1.5 rounded-full text-xs font-bold transition" title="Report video">
+                                        <i class="fa-solid fa-flag"></i>
+                                    </button>
+                                </div>
+                            </div>
+
+                            <div class="flex flex-wrap items-center gap-2">
+                                <span class="text-xs text-gray-400 font-semibold mr-1">Reactions:</span>
+                                ${[
+                                    ['fire', '🔥'],
+                                    ['heart', '❤️'],
+                                    ['laugh', '😂'],
+                                    ['clap', '👏']
+                                ].map(([key, emoji]) => `
+                                    <button onclick="reactToVideo('${video.id}', '${key}')" class="bg-dark-900 hover:bg-dark-700 border border-dark-600 px-3 py-1 rounded-full text-xs font-semibold flex items-center space-x-1.5 transition">
+                                        <span>${emoji}</span>
+                                        <span id="react-${key}">${Number(reactions[key] || 0)}</span>
+                                    </button>
+                                `).join('')}
+                            </div>
+
+                            ${chapters.length > 0 ? `
+                            <div class="bg-dark-900 border border-dark-600 rounded-xl p-3 space-y-2">
+                                <p class="text-xs font-bold uppercase tracking-wider text-gray-400">Chapters</p>
+                                <div class="flex flex-wrap gap-2">
+                                    ${chapters.map(ch => `
+                                        <button onclick="seekVideoTo(${ch.seconds})" class="bg-dark-800 hover:bg-red-600 text-gray-200 hover:text-white border border-dark-600 px-3 py-1.5 rounded-lg text-xs font-medium transition">
+                                            <span class="font-mono text-red-400 mr-1.5">${escapeHtml(ch.label)}</span>${escapeHtml(ch.title)}
+                                        </button>
+                                    `).join('')}
+                                </div>
+                            </div>
+                            ` : ''}
+
+                            <p class="text-sm text-gray-300 whitespace-pre-line">${escapeHtml(video.description || 'No description provided.')}</p>
+                        </div>
+
+                        <div class="bg-dark-800 border border-dark-600 rounded-2xl p-5 space-y-4">
+                            <h3 class="font-bold text-base text-white">Comments</h3>
+                            <form onsubmit="submitComment(event, '${video.id}', null)" class="flex space-x-3">
+                                <input type="text" id="new-comment-input" placeholder="${isSignedInUser() ? 'Add a public comment...' : 'Sign in to join the conversation...'}" required
+                                    class="flex-1 bg-dark-900 border border-dark-600 rounded-xl px-4 py-2 text-sm text-white focus:outline-none focus:border-red-500">
+                                <button type="submit" class="bg-red-600 hover:bg-red-700 text-white px-5 py-2 rounded-xl text-xs font-bold transition">Comment</button>
+                            </form>
+                            <div id="comments-list" class="space-y-4 pt-2">
+                                <p class="text-xs text-gray-500">Loading comments...</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Up-Next Sidebar -->
+                    <div class="space-y-4">
+                        <div class="bg-dark-800 border border-dark-600 rounded-2xl p-4 flex items-center justify-between">
+                            <div>
+                                <p class="text-xs font-bold uppercase tracking-wider text-gray-300">Up Next</p>
+                                <p class="text-[11px] text-gray-400">Autoplay recommended video</p>
+                            </div>
+                            <label class="inline-flex items-center cursor-pointer">
+                                <input id="autoplay-toggle" type="checkbox" ${autoplayNext ? 'checked' : ''} onchange="autoplayNext = this.checked" class="sr-only peer">
+                                <div class="w-10 h-5 bg-dark-600 rounded-full peer peer-checked:bg-red-600 relative transition after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:bg-white after:w-4 after:h-4 after:rounded-full after:transition peer-checked:after:translate-x-5"></div>
+                            </label>
+                        </div>
+
+                        <div class="space-y-3">
+                            ${recommended.length === 0 ? `<p class="text-xs text-gray-500 text-center py-6">No other public videos yet.</p>` : recommended.map(rec => `
+                                <div onclick="openWatchPage('${rec.id}')" class="flex space-x-3 bg-dark-800/70 hover:bg-dark-800 border border-dark-600 rounded-xl p-2.5 cursor-pointer transition group">
+                                    <div class="w-36 aspect-video bg-black rounded-lg overflow-hidden flex-shrink-0 relative">
+                                        ${sanitizeUrl(rec.thumbnailUrl)
+                                            ? `<img src="${escapeHtml(sanitizeUrl(rec.thumbnailUrl))}" class="w-full h-full object-cover group-hover:scale-105 transition">`
+                                            : `<video src="${escapeHtml(sanitizeUrl(rec.videoUrl))}" class="w-full h-full object-cover" muted preload="metadata"></video>`
+                                        }
+                                    </div>
+                                    <div class="flex-1 min-w-0 flex flex-col justify-between">
+                                        <h4 class="text-xs font-bold text-white line-clamp-2 group-hover:text-red-400 transition">${escapeHtml(rec.title)}</h4>
+                                        <div>
+                                            <p class="text-[11px] text-gray-400 truncate">${escapeHtml(rec.uploaderName || 'Creator')}</p>
+                                            <p class="text-[10px] text-gray-500">${Number(rec.views || 0)} views</p>
+                                        </div>
+                                    </div>
+                                </div>
+                            `).join('')}
+                        </div>
+                    </div>
+                </div>
+            `;
+
+            const player = document.getElementById('watch-player');
+            if (player) {
+                player.onended = () => {
+                    const toggleEl = document.getElementById('autoplay-toggle');
+                    const enabled = toggleEl ? Boolean(toggleEl.checked) : Boolean(autoplayNext);
+                    autoplayNext = enabled;
+                    if (enabled && nextVideo) {
+                        openWatchPage(nextVideo.id);
+                    }
+                };
+            }
+
+            loadCommentsForVideo(video);
+        }
+
+        window.seekVideoTo = function(seconds) {
+            const player = document.getElementById('watch-player');
+            if (player) {
+                player.currentTime = seconds;
+                player.play();
+            }
+        };
+
+        window.shareVideoLink = async function(videoId) {
+            const url = `${window.location.origin}${window.location.pathname}#watch?id=${encodeURIComponent(videoId)}`;
+            try {
+                if (navigator.clipboard && window.isSecureContext) {
+                    await navigator.clipboard.writeText(url);
+                    showToast("Video link copied to clipboard!");
+                    return;
+                }
+            } catch (_) {}
+
+            try {
+                const tempInput = document.createElement('textarea');
+                tempInput.value = url;
+                tempInput.setAttribute('readonly', '');
+                tempInput.style.position = 'fixed';
+                tempInput.style.opacity = '0';
+                document.body.appendChild(tempInput);
+                tempInput.select();
+                const ok = document.execCommand('copy');
+                document.body.removeChild(tempInput);
+                showToast(ok ? "Video link copied to clipboard!" : `Copy link: ${url}`, ok ? "success" : "error");
+            } catch (err) {
+                showToast("Could not copy link automatically.", "error");
+            }
+        };
+
+        // Threaded Comments Logic
+        async function loadCommentsForVideo(video) {
+            const listEl = document.getElementById('comments-list');
+            if (!listEl) return;
+            try {
+                const snap = await getDocs(collection(db, VIDEO_COLLECTION, video.id, 'comments'));
+                const comments = [];
+                snap.forEach(d => comments.push({ id: d.id, ...d.data() }));
+
+                comments.sort((a, b) => {
+                    if (a.pinned && !b.pinned) return -1;
+                    if (!a.pinned && b.pinned) return 1;
+                    return (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0);
+                });
+
+                const topLevel = comments.filter(c => !c.parentId);
+                const repliesByParent = {};
+                comments.filter(c => c.parentId).forEach(r => {
+                    repliesByParent[r.parentId] = repliesByParent[r.parentId] || [];
+                    repliesByParent[r.parentId].push(r);
+                });
+
+                if (topLevel.length === 0) {
+                    listEl.innerHTML = `<p class="text-xs text-gray-500">No comments yet. Be the first to comment!</p>`;
+                    return;
+                }
+
+                listEl.innerHTML = topLevel.map(c => {
+                    const replies = (repliesByParent[c.id] || []).sort((a, b) => (a.createdAt?.seconds || 0) - (b.createdAt?.seconds || 0));
+                    const canDelete = isSignedInUser() && (currentUser.uid === c.authorId || currentUser.uid === video.uploaderId);
+                    const isVideoOwner = isSignedInUser() && currentUser.uid === video.uploaderId;
+                    const cAvatar = sanitizeUrl(c.authorPhoto, 'https://placehold.co/32x32/3f3f3f/ffffff?text=U');
+
+                    return `
+                    <div class="bg-dark-900/80 border border-dark-700 rounded-xl p-3.5 space-y-2.5">
+                        <div class="flex items-start justify-between gap-2">
+                            <div class="flex items-center space-x-2">
+                                <img src="${escapeHtml(cAvatar)}" class="w-7 h-7 rounded-full object-cover">
+                                <span class="text-xs font-bold text-white">${escapeHtml(c.authorName || 'User')}</span>
+                                ${c.pinned ? `<span class="bg-red-600/20 text-red-400 text-[10px] font-bold px-2 py-0.5 rounded-full"><i class="fa-solid fa-thumbtack mr-1"></i>Pinned</span>` : ''}
+                            </div>
+                            <div class="flex items-center space-x-2 text-[11px] text-gray-400">
+                                ${isVideoOwner ? `<button onclick="togglePinComment('${video.id}', '${c.id}', ${!c.pinned})" class="hover:text-white">${c.pinned ? 'Unpin' : 'Pin'}</button>` : ''}
+                                ${canDelete ? `<button onclick="deleteComment('${video.id}', '${c.id}')" class="hover:text-red-400">Delete</button>` : ''}
+                                <button onclick="openReportModal('comment', '${c.id}')" class="hover:text-red-400" title="Report"><i class="fa-solid fa-flag"></i></button>
+                            </div>
+                        </div>
+                        <p class="text-xs text-gray-200 leading-relaxed">${escapeHtml(c.text)}</p>
+                        <div class="flex items-center space-x-4 text-[11px] text-gray-400">
+                            <button onclick="likeComment('${video.id}', '${c.id}')" class="hover:text-white flex items-center space-x-1">
+                                <i class="fa-solid fa-thumbs-up"></i>
+                                <span>${Number(c.likes || 0)}</span>
+                            </button>
+                            <button onclick="document.getElementById('reply-form-${c.id}').classList.toggle('hidden')" class="hover:text-white font-semibold">Reply</button>
+                        </div>
+
+                        <form id="reply-form-${c.id}" onsubmit="submitComment(event, '${video.id}', '${c.id}')" class="hidden flex space-x-2 pt-1">
+                            <input type="text" placeholder="Write a reply..." required class="flex-1 bg-dark-800 border border-dark-600 rounded-lg px-3 py-1.5 text-xs text-white">
+                            <button type="submit" class="bg-red-600 hover:bg-red-700 text-white px-3 py-1.5 rounded-lg text-xs font-bold">Reply</button>
+                        </form>
+
+                        ${replies.length > 0 ? `
+                        <div class="pl-4 border-l-2 border-dark-700 space-y-2 pt-1">
+                            ${replies.map(r => `
+                                <div class="bg-dark-800/70 rounded-lg p-2.5 space-y-1">
+                                    <div class="flex justify-between items-center">
+                                        <span class="text-[11px] font-bold text-white">${escapeHtml(r.authorName || 'User')}</span>
+                                        ${isSignedInUser() && (currentUser.uid === r.authorId || currentUser.uid === video.uploaderId) ? `<button onclick="deleteComment('${video.id}', '${r.id}')" class="text-[10px] text-gray-400 hover:text-red-400">Delete</button>` : ''}
+                                    </div>
+                                    <p class="text-xs text-gray-300">${escapeHtml(r.text)}</p>
+                                </div>
+                            `).join('')}
+                        </div>
+                        ` : ''}
+                    </div>
+                `;
+                }).join('');
+            } catch (e) {
+                console.error("Load comments error:", e);
+            }
+        }
+
+        window.submitComment = async function(e, videoId, parentId) {
+            e.preventDefault();
+            if (!isSignedInUser()) {
+                showToast("Please sign in to post comments.", "error");
+                openAuthModal('login');
+                return;
+            }
+            const input = e.target.querySelector('input');
+            const text = input.value.trim();
+            if (!text) return;
+
+            const authorName = getUserDisplayName(currentUser);
+            await addDoc(collection(db, VIDEO_COLLECTION, videoId, 'comments'), {
+                text,
+                parentId: parentId || null,
+                authorId: currentUser.uid,
+                authorName,
+                authorPhoto: sanitizeUrl(currentUser.photoURL, `https://placehold.co/32x32/ef4444/ffffff?text=${encodeURIComponent(authorName[0].toUpperCase())}`),
+                likes: 0,
+                pinned: false,
+                createdAt: serverTimestamp()
+            });
+
+            input.value = '';
+            const vid = allVideos.find(v => v.id === videoId) || { id: videoId };
+            loadCommentsForVideo(vid);
+        };
+
+        window.likeComment = async function(videoId, commentId) {
+            await updateDoc(doc(db, VIDEO_COLLECTION, videoId, 'comments', commentId), { likes: increment(1) }).catch(() => {});
+            const vid = allVideos.find(v => v.id === videoId) || { id: videoId };
+            loadCommentsForVideo(vid);
+        };
+
+        window.togglePinComment = async function(videoId, commentId, pinState) {
+            await updateDoc(doc(db, VIDEO_COLLECTION, videoId, 'comments', commentId), { pinned: pinState }).catch(() => {});
+            const vid = allVideos.find(v => v.id === videoId) || { id: videoId };
+            loadCommentsForVideo(vid);
+        };
+
+        window.deleteComment = async function(videoId, commentId) {
+            await deleteDoc(doc(db, VIDEO_COLLECTION, videoId, 'comments', commentId)).catch(() => {});
+            const vid = allVideos.find(v => v.id === videoId) || { id: videoId };
+            loadCommentsForVideo(vid);
+            showToast("Comment deleted.");
+        };
+
+        // Likes, Dislikes, Reactions, & Cloud History
+        window.toggleVideoLike = async function(videoId) {
+            const video = allVideos.find(v => v.id === videoId);
+            const alreadyLiked = userProfileData.likedIds.includes(videoId);
+            const alreadyDisliked = userProfileData.dislikedIds.includes(videoId);
+
+            const nextLikes = alreadyLiked ? Math.max(0, (video?.likes || 1) - 1) : (video?.likes || 0) + 1;
+            const nextDislikes = !alreadyLiked && alreadyDisliked ? Math.max(0, (video?.dislikes || 1) - 1) : (video?.dislikes || 0);
+
+            userProfileData.likedIds = alreadyLiked
+                ? userProfileData.likedIds.filter(id => id !== videoId)
+                : [...userProfileData.likedIds, videoId];
+            if (!alreadyLiked) {
+                userProfileData.dislikedIds = userProfileData.dislikedIds.filter(id => id !== videoId);
+            }
+
+            if (video) {
+                video.likes = nextLikes;
+                video.dislikes = nextDislikes;
+            }
+
+            document.getElementById('like-count').textContent = nextLikes;
+            document.getElementById('dislike-count').textContent = nextDislikes;
+            document.getElementById('like-btn').className = `px-3.5 py-1.5 text-xs font-bold flex items-center space-x-1.5 transition ${!alreadyLiked ? 'bg-red-600 text-white' : 'text-gray-200 hover:bg-dark-600'}`;
+            document.getElementById('dislike-btn').className = `px-3.5 py-1.5 text-xs font-bold border-l border-dark-600 flex items-center space-x-1.5 transition text-gray-200 hover:bg-dark-600`;
+
+            await updateDoc(doc(db, VIDEO_COLLECTION, videoId), { likes: nextLikes, dislikes: nextDislikes }).catch(() => {});
+            persistUserLists();
+        };
+
+        window.toggleVideoDislike = async function(videoId) {
+            const video = allVideos.find(v => v.id === videoId);
+            const alreadyDisliked = userProfileData.dislikedIds.includes(videoId);
+            const alreadyLiked = userProfileData.likedIds.includes(videoId);
+
+            const nextDislikes = alreadyDisliked ? Math.max(0, (video?.dislikes || 1) - 1) : (video?.dislikes || 0) + 1;
+            const nextLikes = !alreadyDisliked && alreadyLiked ? Math.max(0, (video?.likes || 1) - 1) : (video?.likes || 0);
+
+            userProfileData.dislikedIds = alreadyDisliked
+                ? userProfileData.dislikedIds.filter(id => id !== videoId)
+                : [...userProfileData.dislikedIds, videoId];
+            if (!alreadyDisliked) {
+                userProfileData.likedIds = userProfileData.likedIds.filter(id => id !== videoId);
+            }
+
+            if (video) {
+                video.likes = nextLikes;
+                video.dislikes = nextDislikes;
+            }
+
+            document.getElementById('dislike-count').textContent = nextDislikes;
+            document.getElementById('like-count').textContent = nextLikes;
+            document.getElementById('dislike-btn').className = `px-3.5 py-1.5 text-xs font-bold border-l border-dark-600 flex items-center space-x-1.5 transition ${!alreadyDisliked ? 'bg-blue-600 text-white' : 'text-gray-200 hover:bg-dark-600'}`;
+            document.getElementById('like-btn').className = `px-3.5 py-1.5 text-xs font-bold flex items-center space-x-1.5 transition text-gray-200 hover:bg-dark-600`;
+
+            await updateDoc(doc(db, VIDEO_COLLECTION, videoId), { likes: nextLikes, dislikes: nextDislikes }).catch(() => {});
+            persistUserLists();
+        };
+
+        window.reactToVideo = async function(videoId, key) {
+            const el = document.getElementById(`react-${key}`);
+            const video = allVideos.find(v => v.id === videoId);
+            const currentVal = Number(el?.textContent || 0) + 1;
+            if (el) el.textContent = currentVal;
+            if (video) {
+                video.reactions = video.reactions || {};
+                video.reactions[key] = currentVal;
+            }
+            await updateDoc(doc(db, VIDEO_COLLECTION, videoId), { [`reactions.${key}`]: increment(1) }).catch(() => {});
+        };
+
+        async function recordWatchHistory(videoId) {
+            userProfileData.historyIds = [videoId, ...userProfileData.historyIds.filter(id => id !== videoId)].slice(0, 40);
+            await persistUserLists();
+        }
+
+        window.removeFromHistory = async function(videoId) {
+            userProfileData.historyIds = userProfileData.historyIds.filter(id => id !== videoId);
+            await persistUserLists();
+            renderFeedCards();
+        };
+
+        window.clearWatchHistory = async function() {
+            userProfileData.historyIds = [];
+            await persistUserLists();
+            renderFeedView();
+            showToast("Watch history cleared.");
+        };
+
+        async function persistUserLists() {
+            if (isSignedInUser()) {
+                await setDoc(getUserDocRef(currentUser.uid), {
+                    likedIds: userProfileData.likedIds,
+                    dislikedIds: userProfileData.dislikedIds,
+                    historyIds: userProfileData.historyIds,
+                    subscriptions: userProfileData.subscriptions
+                }, { merge: true }).catch(() => {});
+            } else {
+                localStorage.setItem('ministream_liked_ids', JSON.stringify(userProfileData.likedIds));
+                localStorage.setItem('ministream_disliked_ids', JSON.stringify(userProfileData.dislikedIds));
+                localStorage.setItem('ministream_history_ids', JSON.stringify(userProfileData.historyIds));
+                localStorage.setItem('ministream_subscriptions', JSON.stringify(userProfileData.subscriptions));
+            }
+        }
+
+        // Fixed Subscribe Button Logic
+        window.toggleChannelSubscribe = async function(channelId, fromWatch = false) {
+            if (!channelId) {
+                showToast("Creator ID missing.", "error");
+                return;
+            }
+            if (!isSignedInUser()) {
+                showToast("Sign in to subscribe to channels.", "error");
+                openAuthModal('login');
+                return;
+            }
+            if (channelId === currentUser.uid) {
+                showToast("You cannot subscribe to your own channel.", "error");
+                return;
+            }
+
+            const btnId = fromWatch ? 'watch-sub-btn' : 'channel-subscribe-btn';
+            const btn = document.getElementById(btnId);
+            if (btn) btn.disabled = true;
+
+            const wasSub = Array.isArray(userProfileData.subscriptions) && userProfileData.subscriptions.includes(channelId);
+            const nowSub = !wasSub;
+            const delta = nowSub ? 1 : -1;
+
+            userProfileData.subscriptions = nowSub
+                ? [...new Set([...(userProfileData.subscriptions || []), channelId])]
+                : (userProfileData.subscriptions || []).filter(id => id !== channelId);
+
+            applySubscribeButtonStyle(btn, nowSub, fromWatch);
+
+            const countEl = document.getElementById('channel-sub-count');
+            if (countEl) {
+                countEl.textContent = Math.max(0, Number(countEl.textContent || 0) + delta);
+            }
+
+            try {
+                await setDoc(getUserDocRef(currentUser.uid), {
+                    subscriptions: userProfileData.subscriptions
+                }, { merge: true });
+
+                try {
+                    await setDoc(getUserDocRef(channelId), {
+                        subscriberCount: increment(delta),
+                        subscribers: nowSub ? arrayUnion(currentUser.uid) : arrayRemove(currentUser.uid)
+                    }, { merge: true });
+                } catch (creatorErr) {
+                    console.warn("Creator subscriber doc update skipped:", creatorErr);
+                }
+
+                showToast(nowSub ? "Subscribed!" : "Unsubscribed.");
+            } catch (e) {
+                console.error("Subscribe error:", e);
+                userProfileData.subscriptions = wasSub
+                    ? [...new Set([...(userProfileData.subscriptions || []), channelId])]
+                    : (userProfileData.subscriptions || []).filter(id => id !== channelId);
+                applySubscribeButtonStyle(btn, wasSub, fromWatch);
+                if (countEl) {
+                    countEl.textContent = Math.max(0, Number(countEl.textContent || 0) - delta);
+                }
+                showToast("Could not update subscription.", "error");
+            } finally {
+                if (btn) btn.disabled = false;
+            }
+        };
+
+        function applySubscribeButtonStyle(btn, isSub, fromWatch = false) {
+            if (!btn) return;
+            btn.textContent = isSub ? 'Subscribed' : 'Subscribe';
+            if (fromWatch) {
+                btn.className = `ml-2 px-4 py-1.5 rounded-full text-xs font-bold transition ${
+                    isSub
+                        ? 'bg-dark-700 text-white border border-dark-600'
+                        : 'bg-red-600 hover:bg-red-700 text-white'
+                }`;
+            } else {
+                btn.className = isSub
+                    ? 'bg-dark-700 hover:bg-dark-600 text-white border border-dark-600 px-6 py-2.5 rounded-full font-bold text-sm transition'
+                    : 'bg-red-600 hover:bg-red-700 text-white px-6 py-2.5 rounded-full font-bold text-sm shadow-lg transition';
+            }
+        }
+
+        function updateChannelSubscribeButtonState(channelId) {
+            const btn = document.getElementById('channel-subscribe-btn');
+            const isSub = Array.isArray(userProfileData.subscriptions) && userProfileData.subscriptions.includes(channelId);
+            applySubscribeButtonStyle(btn, isSub, false);
+        }
+
+        // Playlists Management
+        window.openPlaylistModal = function(videoId) {
+            if (!isSignedInUser()) {
+                showToast("Sign in to save videos to playlists.", "error");
+                openAuthModal('login');
+                return;
+            }
+            selectedPlaylistVideoId = videoId;
+            renderPlaylistModalItems();
+            document.getElementById('playlist-modal').classList.remove('hidden');
+        };
+
+        window.closePlaylistModal = function() {
+            document.getElementById('playlist-modal').classList.add('hidden');
+            selectedPlaylistVideoId = null;
+        };
+
+        function renderPlaylistModalItems() {
+            const list = document.getElementById('playlist-modal-list');
+            if (userPlaylists.length === 0) {
+                list.innerHTML = `<p class="text-xs text-gray-400 text-center py-3">No playlists yet. Create one below.</p>`;
+                return;
+            }
+            list.innerHTML = userPlaylists.map(pl => {
+                const hasVideo = (pl.videoIds || []).includes(selectedPlaylistVideoId);
+                return `
+                    <label class="flex items-center justify-between bg-dark-900 border border-dark-600 px-3.5 py-2.5 rounded-xl cursor-pointer hover:border-gray-500">
+                        <span class="text-xs font-semibold text-white">${escapeHtml(pl.name)}</span>
+                        <input type="checkbox" ${hasVideo ? 'checked' : ''} onchange="toggleVideoInPlaylist('${pl.id}', this.checked)" class="accent-red-600 w-4 h-4">
+                    </label>
+                `;
+            }).join('');
+        }
+
+        document.getElementById('quick-playlist-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            if (!isSignedInUser()) return;
+            const input = document.getElementById('quick-playlist-name');
+            const name = input.value.trim();
+            if (!name) return;
+
+            const videoIds = selectedPlaylistVideoId ? [selectedPlaylistVideoId] : [];
+            const docRef = await addDoc(collection(db, 'artifacts', appId, 'users', currentUser.uid, 'playlists'), {
+                name,
+                videoIds,
+                createdAt: serverTimestamp()
+            });
+            userPlaylists.push({ id: docRef.id, name, videoIds });
+            input.value = '';
+            renderPlaylistModalItems();
+            showToast(`Playlist "${name}" created!`);
+        });
+
+        window.toggleVideoInPlaylist = async function(playlistId, shouldAdd) {
+            if (!isSignedInUser() || !selectedPlaylistVideoId) return;
+            const pl = userPlaylists.find(p => p.id === playlistId);
+            if (!pl) return;
+            pl.videoIds = shouldAdd
+                ? [...new Set([...(pl.videoIds || []), selectedPlaylistVideoId])]
+                : (pl.videoIds || []).filter(id => id !== selectedPlaylistVideoId);
+
+            await updateDoc(doc(db, 'artifacts', appId, 'users', currentUser.uid, 'playlists', playlistId), {
+                videoIds: pl.videoIds
+            }).catch(() => {});
+            showToast(shouldAdd ? `Added to ${pl.name}` : `Removed from ${pl.name}`);
+        };
+
+        function renderPlaylistsView() {
+            const appView = document.getElementById('app-view');
+            if (!isSignedInUser()) {
+                appView.innerHTML = `<div class="max-w-2xl mx-auto bg-dark-800 border border-dark-600 rounded-2xl p-10 text-center space-y-3"><h2 class="text-xl font-bold">Sign in to view Playlists</h2><button onclick="openAuthModal('login')" class="bg-red-600 text-white px-5 py-2 rounded-xl text-sm font-bold">Sign In</button></div>`;
+                return;
+            }
+
+            appView.innerHTML = `
+                <div class="max-w-6xl mx-auto space-y-6">
+                    <div class="flex flex-wrap items-center justify-between gap-4 pb-3 border-b border-dark-600">
+                        <div>
+                            <h2 class="text-2xl font-bold text-white">My Playlists</h2>
+                            <p class="text-xs text-gray-400">Organize your saved collections</p>
+                        </div>
+                        <form onsubmit="createPlaylistFromView(event)" class="flex space-x-2">
+                            <input type="text" id="view-playlist-name" placeholder="New playlist name..." required class="bg-dark-800 border border-dark-600 rounded-xl px-3.5 py-2 text-xs text-white">
+                            <button type="submit" class="bg-red-600 hover:bg-red-700 text-white px-4 py-2 rounded-xl text-xs font-bold">+ New Playlist</button>
+                        </form>
+                    </div>
+                    ${userPlaylists.length === 0 ? `<p class="text-sm text-gray-400">You haven't created any playlists yet.</p>` : userPlaylists.map(pl => {
+                        const vids = (pl.videoIds || []).map(id => allVideos.find(v => v.id === id)).filter(Boolean);
+                        return `
+                            <div class="bg-dark-800 border border-dark-600 rounded-2xl p-5 space-y-4">
+                                <div class="flex justify-between items-center">
+                                    <div>
+                                        <h3 class="font-bold text-lg text-white">${escapeHtml(pl.name)}</h3>
+                                        <p class="text-xs text-gray-400">${vids.length} videos</p>
+                                    </div>
+                                    <button onclick="deletePlaylist('${pl.id}')" class="text-xs text-red-400 hover:underline">Delete Playlist</button>
+                                </div>
+                                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                                    ${vids.length === 0 ? `<p class="text-xs text-gray-500 col-span-full">Empty playlist.</p>` : vids.map(v => `
+                                        <div onclick="openWatchPage('${v.id}')" class="bg-dark-900 border border-dark-700 rounded-xl overflow-hidden cursor-pointer hover:border-gray-500 transition">
+                                            <div class="aspect-video bg-black">
+                                                ${sanitizeUrl(v.thumbnailUrl) ? `<img src="${escapeHtml(sanitizeUrl(v.thumbnailUrl))}" class="w-full h-full object-cover">` : `<video src="${escapeHtml(sanitizeUrl(v.videoUrl))}" class="w-full h-full object-cover" muted></video>`}
+                                            </div>
+                                            <div class="p-2.5">
+                                                <p class="text-xs font-bold text-white truncate">${escapeHtml(v.title)}</p>
+                                                <p class="text-[11px] text-gray-400 truncate">${escapeHtml(v.uploaderName || 'Creator')}</p>
+                                            </div>
+                                        </div>
+                                    `).join('')}
+                                </div>
+                            </div>
+                        `;
+                    }).join('')}
+                </div>
+            `;
+        }
+
+        window.createPlaylistFromView = async function(e) {
+            e.preventDefault();
+            const input = document.getElementById('view-playlist-name');
+            const name = input.value.trim();
+            if (!name || !isSignedInUser()) return;
+            const docRef = await addDoc(collection(db, 'artifacts', appId, 'users', currentUser.uid, 'playlists'), {
+                name,
+                videoIds: [],
+                createdAt: serverTimestamp()
+            });
+            userPlaylists.push({ id: docRef.id, name, videoIds: [] });
+            renderPlaylistsView();
+            showToast("Playlist created!");
+        };
+
+        window.deletePlaylist = async function(playlistId) {
+            if (!isSignedInUser()) return;
+            const ok = await askConfirm("Delete Playlist", "Remove this playlist? Your videos will remain available.");
+            if (!ok) return;
+            await deleteDoc(doc(db, 'artifacts', appId, 'users', currentUser.uid, 'playlists', playlistId)).catch(() => {});
+            userPlaylists = userPlaylists.filter(p => p.id !== playlistId);
+            renderPlaylistsView();
+            showToast("Playlist deleted.");
+        };
+
+        // Report Modal
+        window.openReportModal = function(type, id) {
+            document.getElementById('report-target-type').value = type;
+            document.getElementById('report-target-id').value = id;
+            document.getElementById('report-modal').classList.remove('hidden');
+        };
+
+        window.closeReportModal = function() {
+            document.getElementById('report-modal').classList.add('hidden');
+            document.getElementById('report-form').reset();
+        };
+
+        document.getElementById('report-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const targetType = document.getElementById('report-target-type').value;
+            const targetId = document.getElementById('report-target-id').value;
+            const reason = document.getElementById('report-reason').value;
+            const details = document.getElementById('report-details').value.trim();
+
+            await addDoc(collection(db, REPORT_COLLECTION), {
+                targetType,
+                targetId,
+                reason,
+                details,
+                reporterId: currentUser?.uid || 'anonymous',
+                createdAt: serverTimestamp()
+            }).catch(() => {});
+
+            closeReportModal();
+            showToast("Report submitted. Thank you for helping keep MiniStream safe.");
+        });
+
+        // Creator Studio Edit & Delete
+        window.openEditVideoModal = function(videoId) {
+            const video = allVideos.find(v => v.id === videoId);
+            if (!video) return;
+            document.getElementById('edit-video-id').value = video.id;
+            document.getElementById('edit-video-title').value = video.title || '';
+            document.getElementById('edit-video-category').value = video.category || 'Gaming';
+            document.getElementById('edit-video-visibility').value = video.visibility || 'public';
+            document.getElementById('edit-video-tags').value = video.tags || '';
+            document.getElementById('edit-video-desc').value = video.description || '';
+            document.getElementById('edit-video-chapters').value = formatChaptersText(video.chapters);
+            document.getElementById('edit-video-modal').classList.remove('hidden');
+        };
+
+        window.closeEditVideoModal = function() {
+            document.getElementById('edit-video-modal').classList.add('hidden');
+        };
+
+        document.getElementById('edit-video-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const id = document.getElementById('edit-video-id').value;
+            const updates = {
+                title: document.getElementById('edit-video-title').value.trim(),
+                category: document.getElementById('edit-video-category').value,
+                visibility: document.getElementById('edit-video-visibility').value,
+                tags: document.getElementById('edit-video-tags').value.trim(),
+                description: document.getElementById('edit-video-desc').value.trim(),
+                chapters: parseChapters(document.getElementById('edit-video-chapters').value)
+            };
+            await updateDoc(doc(db, VIDEO_COLLECTION, id), updates);
+            closeEditVideoModal();
+            showToast("Video updated!");
+            await loadVideosFromFirestore();
+        });
+
+        window.deleteCreatorVideo = async function(videoId) {
+            const ok = await askConfirm("Delete Video", "Delete this video and its stored files permanently? This cannot be undone.");
+            if (!ok) return;
+            const video = allVideos.find(v => v.id === videoId);
+            try {
+                await deleteDoc(doc(db, VIDEO_COLLECTION, videoId));
+                if (video?.storagePath) {
+                    await deleteObject(ref(storage, video.storagePath)).catch(() => {});
+                }
+                if (video?.thumbnailPath) {
+                    await deleteObject(ref(storage, video.thumbnailPath)).catch(() => {});
+                }
+                showToast("Video deleted.");
+                await loadVideosFromFirestore();
+            } catch (e) {
+                showToast("Could not delete video.", "error");
+            }
+        };
+
+        // Account Settings View
+        function renderSettingsView() {
+            const appView = document.getElementById('app-view');
+            if (!isSignedInUser()) {
+                appView.innerHTML = `<div class="max-w-2xl mx-auto bg-dark-800 border border-dark-600 rounded-2xl p-10 text-center space-y-3"><h2 class="text-xl font-bold">Sign in to manage Account Settings</h2><button onclick="openAuthModal('login')" class="bg-red-600 text-white px-5 py-2 rounded-xl text-sm font-bold">Sign In</button></div>`;
+                return;
+            }
+
+            const displayName = getUserDisplayName(currentUser);
+            appView.innerHTML = `
+                <div class="max-w-3xl mx-auto space-y-6">
+                    <div class="pb-3 border-b border-dark-600">
+                        <h2 class="text-2xl font-bold text-white">Account &amp; Channel Settings</h2>
+                        <p class="text-xs text-gray-400">Customize your channel profile and update your password</p>
+                    </div>
+
+                    <form onsubmit="saveChannelProfileSettings(event)" class="bg-dark-800 border border-dark-600 rounded-2xl p-6 space-y-4">
+                        <h3 class="font-bold text-base text-white">Channel Profile</h3>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-xs font-semibold text-gray-400 uppercase mb-1">Display Name</label>
+                                <input type="text" id="settings-display-name" value="${escapeHtml(displayName)}" required minlength="2" maxlength="30"
+                                    class="w-full bg-dark-900 border border-dark-600 rounded-xl px-3.5 py-2 text-sm text-white">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-gray-400 uppercase mb-1">Avatar Image URL (https://)</label>
+                                <input type="url" id="settings-avatar-url" value="${escapeHtml(sanitizeUrl(currentUser.photoURL || ''))}" placeholder="https://..."
+                                    class="w-full bg-dark-900 border border-dark-600 rounded-xl px-3.5 py-2 text-sm text-white">
+                            </div>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-gray-400 uppercase mb-1">Channel Banner Image URL (https://)</label>
+                            <input type="url" id="settings-banner-url" value="${escapeHtml(sanitizeUrl(userProfileData.bannerURL || ''))}" placeholder="https://..."
+                                class="w-full bg-dark-900 border border-dark-600 rounded-xl px-3.5 py-2 text-sm text-white">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-gray-400 uppercase mb-1">Channel Bio</label>
+                            <textarea id="settings-bio" rows="3" placeholder="Tell viewers what your channel is about..."
+                                class="w-full bg-dark-900 border border-dark-600 rounded-xl px-3.5 py-2 text-sm text-white">${escapeHtml(userProfileData.bio || '')}</textarea>
+                        </div>
+                        <button type="submit" class="bg-red-600 hover:bg-red-700 text-white px-5 py-2 rounded-xl text-sm font-bold">Save Profile</button>
+                    </form>
+
+                    <form onsubmit="changeAccountPassword(event)" class="bg-dark-800 border border-dark-600 rounded-2xl p-6 space-y-4">
+                        <h3 class="font-bold text-base text-white">Change Password</h3>
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                            <div>
+                                <label class="block text-xs font-semibold text-gray-400 uppercase mb-1">Current Password</label>
+                                <input type="password" id="settings-current-pw" required minlength="6" class="w-full bg-dark-900 border border-dark-600 rounded-xl px-3.5 py-2 text-sm text-white">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-gray-400 uppercase mb-1">New Password</label>
+                                <input type="password" id="settings-new-pw" required minlength="6" class="w-full bg-dark-900 border border-dark-600 rounded-xl px-3.5 py-2 text-sm text-white">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-gray-400 uppercase mb-1">Confirm New</label>
+                                <input type="password" id="settings-confirm-pw" required minlength="6" class="w-full bg-dark-900 border border-dark-600 rounded-xl px-3.5 py-2 text-sm text-white">
+                            </div>
+                        </div>
+                        <button type="submit" class="bg-dark-700 hover:bg-dark-600 border border-dark-600 text-white px-5 py-2 rounded-xl text-sm font-bold">Update Password</button>
+                    </form>
+                </div>
+            `;
+        }
+
+        window.saveChannelProfileSettings = async function(e) {
+            e.preventDefault();
+            if (!isSignedInUser()) return;
+            const newName = document.getElementById('settings-display-name').value.trim();
+            const rawAvatar = document.getElementById('settings-avatar-url').value.trim();
+            const rawBanner = document.getElementById('settings-banner-url').value.trim();
+            const newBio = document.getElementById('settings-bio').value.trim();
+
+            if (rawAvatar && !sanitizeUrl(rawAvatar)) {
+                showToast("Avatar URL must start with http:// or https://", "error");
+                return;
+            }
+            if (rawBanner && !sanitizeUrl(rawBanner)) {
+                showToast("Banner URL must start with http:// or https://", "error");
+                return;
+            }
+
+            const newAvatar = sanitizeUrl(rawAvatar, currentUser.photoURL);
+            const newBanner = sanitizeUrl(rawBanner, '');
+
+            try {
+                await updateProfile(currentUser, { displayName: newName, photoURL: newAvatar });
+                await setDoc(getUserDocRef(currentUser.uid), {
+                    displayName: newName,
+                    photoURL: newAvatar,
+                    bannerURL: newBanner,
+                    bio: newBio
+                }, { merge: true });
+
+                userProfileData.bannerURL = newBanner;
+                userProfileData.bio = newBio;
+                updateAuthNavbarUI();
+                showToast("Channel profile updated!");
+            } catch (err) {
+                showToast("Failed to update profile: " + err.message, "error");
+            }
+        };
+
+        window.changeAccountPassword = async function(e) {
+            e.preventDefault();
+            if (!isSignedInUser()) return;
+            const currentPw = document.getElementById('settings-current-pw').value;
+            const newPw = document.getElementById('settings-new-pw').value;
+            const confirmPw = document.getElementById('settings-confirm-pw').value;
+
+            if (newPw !== confirmPw) {
+                showToast("New passwords do not match.", "error");
+                return;
+            }
+
+            try {
+                const credential = EmailAuthProvider.credential(currentUser.email, currentPw);
+                await reauthenticateWithCredential(currentUser, credential);
+                await updatePassword(currentUser, newPw);
+                e.target.reset();
+                showToast("Password updated successfully!");
+            } catch (err) {
+                showToast("Password update failed. Check your current password.", "error");
+            }
+        };
+
+        // Upload Modal & Submission
+        window.openUploadModal = function() {
+            if (!isSignedInUser()) {
+                showToast("Please sign in with a username and password first.", "error");
+                openAuthModal('login');
+                return;
+            }
+            document.getElementById('upload-modal').classList.remove('hidden');
+        };
+
+        window.closeUploadModal = function() {
+            document.getElementById('upload-modal').classList.add('hidden');
+            document.getElementById('upload-form').reset();
+            document.getElementById('drop-prompt').classList.remove('hidden');
+            document.getElementById('file-selected-info').classList.add('hidden');
+            document.getElementById('thumb-prompt').classList.remove('hidden');
+            document.getElementById('thumb-selected-info').classList.add('hidden');
+            document.getElementById('progress-container').classList.add('hidden');
+            document.getElementById('progress-bar').style.width = '0%';
+        };
+
+        window.handleFileSelected = function(input) {
+            if (input.files && input.files[0]) {
+                document.getElementById('drop-prompt').classList.add('hidden');
+                document.getElementById('file-selected-info').classList.remove('hidden');
+                document.getElementById('file-name-display').textContent = input.files[0].name;
+            }
+        };
+
+        window.handleThumbSelected = function(input) {
+            if (input.files && input.files[0]) {
+                document.getElementById('thumb-prompt').classList.add('hidden');
+                document.getElementById('thumb-selected-info').classList.remove('hidden');
+                document.getElementById('thumb-name-display').textContent = input.files[0].name;
+            }
+        };
+
+        document.getElementById('upload-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            if (!isSignedInUser()) return;
+
+            const file = document.getElementById('video-file').files[0];
+            const thumbFile = document.getElementById('thumbnail-file').files[0];
+            const title = document.getElementById('video-title').value.trim();
+            const category = document.getElementById('video-category').value;
+            const visibility = document.getElementById('video-visibility').value;
+            const tags = document.getElementById('video-tags').value.trim();
+            const description = document.getElementById('video-desc').value.trim();
+            const chapters = parseChapters(document.getElementById('video-chapters').value);
+
+            if (!file || !title) return;
+
+            const submitBtn = document.getElementById('submit-upload-btn');
+            const progressContainer = document.getElementById('progress-container');
+            const progressBar = document.getElementById('progress-bar');
+            const progressPercent = document.getElementById('progress-percent');
+
+            submitBtn.disabled = true;
+            progressContainer.classList.remove('hidden');
+
+            let storagePath = '';
+            let thumbnailPath = '';
+
+            try {
+                let thumbnailUrl = '';
+                if (thumbFile) {
+                    thumbnailPath = `${THUMB_FOLDER}${currentUser.uid}_${Date.now()}_${thumbFile.name}`;
+                    const thumbRef = ref(storage, thumbnailPath);
+                    await uploadBytesResumable(thumbRef, thumbFile);
+                    thumbnailUrl = await getDownloadURL(thumbRef);
+                }
+
+                storagePath = `${STORAGE_FOLDER}${currentUser.uid}_${Date.now()}_${file.name}`;
+                const storageRef = ref(storage, storagePath);
+                const uploadTask = uploadBytesResumable(storageRef, file);
+
+                uploadTask.on('state_changed',
+                    (snapshot) => {
+                        const pct = Math.round((snapshot.bytesTransferred / snapshot.totalBytes) * 100);
+                        progressBar.style.width = `${pct}%`;
+                        progressPercent.textContent = `${pct}%`;
+                    },
+                    (err) => {
+                        showToast("Upload failed: " + err.message, "error");
+                        submitBtn.disabled = false;
+                    },
+                    async () => {
+                        try {
+                            const downloadURL = await getDownloadURL(uploadTask.snapshot.ref);
+                            const uploaderName = getUserDisplayName(currentUser);
+                            const uploaderPhoto = sanitizeUrl(currentUser.photoURL, `https://placehold.co/100x100/ef4444/ffffff?text=${encodeURIComponent(uploaderName[0].toUpperCase())}`);
+
+                            const newVidDoc = await addDoc(collection(db, VIDEO_COLLECTION), {
+                                title,
+                                category,
+                                visibility,
+                                tags,
+                                description,
+                                chapters,
+                                videoUrl: downloadURL,
+                                storagePath,
+                                thumbnailUrl,
+                                thumbnailPath,
+                                uploaderId: currentUser.uid,
+                                uploaderName,
+                                uploaderPhoto,
+                                views: 0,
+                                likes: 0,
+                                dislikes: 0,
+                                reactions: { fire: 0, heart: 0, laugh: 0, clap: 0 },
+                                createdAt: serverTimestamp()
+                            });
+
+                            if (visibility === 'public') {
+                                try {
+                                    const myProfileSnap = await getDoc(getUserDocRef(currentUser.uid));
+                                    const subscribers = myProfileSnap.exists() ? (myProfileSnap.data().subscribers || []) : [];
+                                    for (const subUid of subscribers) {
+                                        await addDoc(collection(db, 'artifacts', appId, 'users', subUid, 'notifications'), {
+                                            message: `${uploaderName} uploaded: ${title}`,
+                                            videoId: newVidDoc.id,
+                                            read: false,
+                                            createdAt: serverTimestamp()
+                                        }).catch(() => {});
+                                    }
+                                } catch (e) {}
+                            }
+
+                            showToast("Video published successfully!");
+                            closeUploadModal();
+                            submitBtn.disabled = false;
+                            await loadVideosFromFirestore();
+                        } catch (metaErr) {
+                            // Clean up orphaned Storage files if Firestore metadata save fails
+                            if (storagePath) await deleteObject(ref(storage, storagePath)).catch(() => {});
+                            if (thumbnailPath) await deleteObject(ref(storage, thumbnailPath)).catch(() => {});
+                            showToast("Failed to save video details.", "error");
+                            submitBtn.disabled = false;
+                        }
+                    }
+                );
+            } catch (err) {
+                showToast("Could not publish video.", "error");
+                submitBtn.disabled = false;
+            }
+        });
+    </script>
+</body>
+</html>
